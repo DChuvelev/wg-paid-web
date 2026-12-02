@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router';
 import type { MagicLinkRecoveryResponse } from '@wg-paid/api';
 import { AppShell } from '../../app/AppShell';
 import {
@@ -11,6 +12,7 @@ import {
 import { useMagicFragmentCredential } from '../../lib/fragmentToken';
 import { useLocale } from '../../i18n/localeContext';
 import type { TranslationKey } from '../../i18n/resources';
+import { accessRootKey } from '../account/queryKeys';
 import { formatLinkDuration } from './linkDuration';
 import styles from './Auth.module.css';
 
@@ -36,12 +38,14 @@ export function MagicPage() {
   const { locale, t } = useLocale();
   const fragment = useMagicFragmentCredential();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const consumeStarted = useRef(false);
   const [messageKey, setMessageKey] = useState<TranslationKey | null>(null);
   const [recovery, setRecovery] = useState<MagicLinkRecoveryResponse | null>(null);
   const [recoveryView, setRecoveryView] = useState<RecoveryView>('checking');
   const [retryUntil, setRetryUntil] = useState(0);
   const [resendPending, setResendPending] = useState(false);
+  const [personalPending, setPersonalPending] = useState(false);
   const [, updateClock] = useState(0);
 
   const inspectRecovery = useCallback(async (token: string) => {
@@ -68,30 +72,31 @@ export function MagicPage() {
   }, []);
 
   useEffect(() => {
-    if (!fragment.ready || !fragment.token || consumeStarted.current) return;
+    const { kind, token } = fragment;
+    if ((kind !== 'token' && kind !== 'review') || !token || consumeStarted.current) return;
     consumeStarted.current = true;
 
     void (async () => {
       try {
-        const status = await consumeMagicLink(fragment.token!);
+        const status = await consumeMagicLink(token);
         if (status === 200) {
           navigate('/account', { replace: true, state: { noticeKey: 'signedIn' } });
           return;
         }
-        if (fragment.kind === 'token' && status === 400) {
-          await inspectRecovery(fragment.token!);
+        if (kind === 'token' && status === 400) {
+          await inspectRecovery(token);
           return;
         }
         setRecoveryView('generic');
-        setMessageKey(fragment.kind === 'review'
+        setMessageKey(kind === 'review'
           ? 'reviewInvalidOrExpired'
           : status === 404 ? 'signInInactive' : 'magicInvalidOrExpired');
       } catch {
         setRecoveryView('generic');
-        setMessageKey(fragment.kind === 'review' ? 'reviewInvalidOrExpired' : 'magicFailed');
+        setMessageKey(kind === 'review' ? 'reviewInvalidOrExpired' : 'magicFailed');
       }
     })();
-  }, [fragment.kind, fragment.ready, fragment.token, inspectRecovery, navigate]);
+  }, [fragment, inspectRecovery, navigate]);
 
   const retrySeconds = secondsUntil(retryUntil);
   useEffect(() => {
@@ -116,6 +121,48 @@ export function MagicPage() {
       setResendPending(false);
     }
   };
+
+  const confirmPersonalSignIn = async () => {
+    const token = fragment.takePersonalToken?.();
+    if (!token) return;
+    setPersonalPending(true);
+    try {
+      const status = await consumeMagicLink(token);
+      if (status === 200) {
+        await queryClient.cancelQueries({ queryKey: accessRootKey });
+        queryClient.removeQueries({ queryKey: accessRootKey });
+        navigate('/account', { replace: true, state: { noticeKey: 'signedIn' } });
+        return;
+      }
+      if (status === 429) setMessageKey('tryAgainLater');
+      else if (status && status >= 400 && status < 500) setMessageKey('magicInvalid');
+      else setMessageKey('personalMagicUncertain');
+    } catch {
+      setMessageKey('personalMagicUncertain');
+    }
+    setPersonalPending(false);
+  };
+
+  if (fragment.kind === 'personal') {
+    const error = messageKey ?? (fragment.takePersonalToken ? null : 'magicInvalid');
+    return (
+      <AppShell title={t('signIn')}>
+        {error ? (
+          <>
+            <p className={styles.message} role="alert">{t(error)}</p>
+            <Link to="/login" className={styles.link}>{t('backToSignIn')}</Link>
+          </>
+        ) : (
+          <>
+            <button className={styles.button} disabled={personalPending} type="button" onClick={confirmPersonalSignIn}>
+              {t('openYourAccount')}
+            </button>
+            {personalPending ? <p className={styles.message} role="status">{t('completingSignIn')}</p> : null}
+          </>
+        )}
+      </AppShell>
+    );
+  }
 
   const invalid = fragment.ready && !fragment.token;
   const duration = recovery ? formatLinkDuration(recovery.magic_link_ttl_seconds, locale) : '';

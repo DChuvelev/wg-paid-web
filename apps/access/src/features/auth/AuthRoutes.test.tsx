@@ -339,6 +339,80 @@ test('API failure preserves retry ability and never claims the email was sent', 
   expect(screen.getByRole('button', { name: 'Continue registration' })).not.toBeNull();
 });
 
+test('personal sign-in waits for confirmation under StrictMode and refreshes the account only after one submission', async () => {
+  window.history.replaceState({}, '', '/auth/magic#personal=personal-test-token');
+  vi.mocked(loadAccount).mockResolvedValue(account);
+  let finishConsume: (status: number) => void = () => undefined;
+  vi.mocked(consumeMagicLink).mockReturnValue(new Promise((resolve) => {
+    finishConsume = resolve;
+  }));
+  const { queryClient } = renderApp('/auth/magic', { strict: true });
+  queryClient.setQueryData(['access', 'account'], { ...account, email: 'previous@example.test' });
+
+  await screen.findByRole('button', { name: 'Open your account' });
+  expect(window.location.hash).toBe('');
+  expect(consumeMagicLink).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'RU' }));
+  const confirm = screen.getByRole('button', { name: 'Открыть личный кабинет' });
+  expect(consumeMagicLink).not.toHaveBeenCalled();
+  expect(loadAccount).not.toHaveBeenCalled();
+  expect(screen.getByTestId('location').textContent).toBe('/auth/magic');
+
+  fireEvent.click(confirm);
+  fireEvent.click(confirm);
+  expect(confirm.hasAttribute('disabled')).toBe(true);
+  expect(consumeMagicLink).toHaveBeenCalledTimes(1);
+  expect(consumeMagicLink).toHaveBeenCalledWith('personal-test-token');
+  finishConsume(200);
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/account'));
+  await waitFor(() => expect(queryClient.getQueryData(['access', 'account'])).toEqual(account));
+  expect(consumeMagicLink).toHaveBeenCalledTimes(1);
+});
+
+test.each([
+  [400, 'This sign-in link is invalid.'],
+  [404, 'This sign-in link is invalid.'],
+  [410, 'This sign-in link is invalid.'],
+  [429, 'Please try again later.'],
+  [undefined, 'We could not confirm whether sign-in completed.']
+])('personal consume status %s offers ordinary sign-in without another request', async (status, message) => {
+  window.history.replaceState({}, '', '/auth/magic#personal=personal-test-token');
+  vi.mocked(consumeMagicLink).mockResolvedValue(status);
+  renderApp('/auth/magic', { strict: true });
+  fireEvent.click(await screen.findByRole('button', { name: 'Open your account' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
+  expect(screen.queryByRole('button', { name: 'Open your account' })).toBeNull();
+  fireEvent.click(screen.getByRole('link', { name: 'Back to sign in' }));
+  await screen.findByRole('textbox', { name: 'Email' });
+  expect(consumeMagicLink).toHaveBeenCalledTimes(1);
+  expect(inspectMagicLinkRecovery).not.toHaveBeenCalled();
+  expect(resendExpiredMagicLink).not.toHaveBeenCalled();
+  expect(requestLogin).not.toHaveBeenCalled();
+});
+
+test.each([
+  'personal=',
+  'personal=personal-test-token&token=',
+  'review=review-test-token&personal=personal-test-token',
+  'personal=personal-test-token&personal=other-test-token'
+])('rejects unusable personal fragment %s without consuming', async (fragment) => {
+  window.history.replaceState({}, '', `/auth/magic#${fragment}`);
+  renderApp('/auth/magic', { strict: true });
+  expect(await screen.findByRole('link', { name: 'Back to sign in' })).not.toBeNull();
+  expect(window.location.hash).toBe('');
+  expect(consumeMagicLink).not.toHaveBeenCalled();
+});
+
+test('remounting the personal landing after fragment clearing cannot consume the credential', async () => {
+  window.history.replaceState({}, '', '/auth/magic#personal=personal-test-token');
+  const { unmount } = renderApp('/auth/magic');
+  await screen.findByRole('button', { name: 'Open your account' });
+  unmount();
+  renderApp('/auth/magic', { strict: true });
+  expect((await screen.findByRole('alert')).textContent).toBe('This sign-in link is invalid.');
+  expect(consumeMagicLink).not.toHaveBeenCalled();
+});
+
 test('magic fragment is cleared and consumed at most once under StrictMode', async () => {
   window.history.replaceState({}, '', '/auth/magic#token=magic-test-token');
   vi.mocked(loadAccount).mockResolvedValue(account);

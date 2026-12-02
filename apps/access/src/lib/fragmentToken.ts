@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
 export interface MagicFragmentCredential {
-  kind: 'token' | 'review' | null;
+  kind: 'token' | 'review' | 'personal' | null;
   ready: boolean;
   token: string | null;
+  takePersonalToken?: () => string | null;
 }
 
 export interface InviteFragmentCredential {
@@ -27,10 +28,25 @@ export function useMagicFragmentCredential(): MagicFragmentCredential {
     consumed.current = true;
 
     const parameters = new URLSearchParams(window.location.hash.slice(1));
+    clearFragment();
     const token = parameters.get('token');
     const review = parameters.get('review');
-    clearFragment();
-    if (parameters.has('token') && parameters.has('review')) {
+    const personal = parameters.getAll('personal');
+    if (personal.length > 0) {
+      let personalToken = personal.length === 1 && !parameters.has('token') && !parameters.has('review')
+        ? parameters.get('personal')
+        : null;
+      setState({
+        kind: 'personal',
+        ready: true,
+        token: null,
+        takePersonalToken: personalToken ? () => {
+          const value = personalToken;
+          personalToken = null;
+          return value;
+        } : undefined
+      });
+    } else if (parameters.has('token') && parameters.has('review')) {
       setState({ kind: null, ready: true, token: null });
     } else if (token) {
       setState({ kind: 'token', ready: true, token });
