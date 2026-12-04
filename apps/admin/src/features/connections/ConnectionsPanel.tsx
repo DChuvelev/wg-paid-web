@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { InvitedByFilter } from '../invitationSources/InvitedByFilter';
 import type { InvitationSourceFilter } from '../invitationSources/invitationSourceDomain';
-import { isUnauthorized, loadRuntimeConnections } from '../../lib/adminApi';
+import { AdminApiError, isUnauthorized, loadRuntimeConnections } from '../../lib/adminApi';
 import {
   type ConnectionSort,
   type ConnectionSortKey,
@@ -15,6 +15,7 @@ import {
   selectors
 } from './connectionsDomain';
 import { ConnectionsTable } from './ConnectionsTable';
+import { SelectorCatalogTable } from './SelectorCatalogTable';
 import { SelectorLoadView } from './SelectorLoadView';
 import adminStyles from '../../app/Admin.module.css';
 import styles from './Connections.module.css';
@@ -101,6 +102,8 @@ export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelP
         {hasRows ? <span className={adminStyles.count}>{snapshot.rows.length}</span> : null}
       </div>
 
+      {snapshot && !(query.error instanceof AdminApiError && (query.error.status === 401 || query.error.status === 403))
+        ? <SelectorCatalogTable snapshot={snapshot} /> : null}
       <div className={styles.toolbar}>
         <div className={styles.viewToggle} role="group" aria-label="Connections presentation">
           <button aria-pressed={view === 'table'} type="button" onClick={() => setView('table')}>Table</button>

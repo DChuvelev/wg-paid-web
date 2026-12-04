@@ -19,3 +19,14 @@
 @media (max-width: 760px) { .rows, .rows tbody, .rows tr, .rows td { display: block; width: 100%; } .rows thead { display: none; } .rows td { box-sizing: border-box; } .row, .fields { grid-template-columns: minmax(0,1fr); } .toolbar { align-items: stretch; flex-direction: column; } .metrics { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .5rem; } .metrics > div { padding: .65rem; } .metrics dd { font-size: 1.05rem; } }
 
 .panel { flex: 1; overflow-y: auto; }
+
+.weekChart { list-style: none; padding: 0; display: grid; gap: .35rem; }
+.weekChart li { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(2rem, 1fr) auto; gap: .5rem; align-items: center; }
+.weekBar { display: block; min-width: 1rem; }
+.weekBar span { display: block; height: .55rem; background: currentColor; border-radius: .2rem; }
+.weekBar[data-phase='before'] { opacity: .45; }
+.weekBar[data-phase='mixed'] { color: #a87416; }
+@media (max-width: 420px) {
+  .weekChart li { grid-template-columns: 1fr auto; }
+  .weekBar { display: none; }
+}

@@ -1,8 +1,8 @@
-import type { BillingAccountSummary, BillingPaymentCreateRequest, BillingPaymentSummary, ConfigurationSummary } from '@wg-paid/api';
+import type { BillingAccountSummary, BillingPaymentCreateRequest, ConfigurationSummary, EarnedQuantityRequest, EarnedRetirementRequest } from '@wg-paid/api';
 
 export type BillingAction = 'renew' | 'add_now' | 'top_up_next';
 export type FutureChoice = 'preserve' | 'keep_paid' | null;
-export type CurrentQuantityPeriodPresentation = 'trial' | 'paid' | 'unknown';
+export type CurrentQuantityPeriodPresentation = 'trial' | 'paid' | 'earned' | 'unknown';
 
 export interface BillingIntentInput {
   action: BillingAction;
@@ -23,42 +23,18 @@ function unique<T>(values: Array<T>) {
   return new Set(values).size === values.length;
 }
 
-function parsedInstant(value: string | null) {
-  if (value === null) return null;
-  const parsed = Date.parse(value);
-  return Number.isFinite(parsed) ? parsed : null;
+export function classifyCurrentQuantityPeriod(billing: BillingAccountSummary): CurrentQuantityPeriodPresentation {
+  if (billing.commercial) return billing.commercial.current_period_source ?? 'unknown';
+  return billing.status === 'trial' ? 'trial' : 'unknown';
 }
 
-export function classifyCurrentQuantityPeriod(
-  billing: BillingAccountSummary,
-  payments: Array<BillingPaymentSummary> | undefined,
-  now = Date.now()
-): CurrentQuantityPeriodPresentation {
-  if (billing.status === 'trial') return 'trial';
-  if (billing.status !== 'active_paid' || payments === undefined || !Number.isFinite(now)) return 'unknown';
-
-  const quantityStart = parsedInstant(billing.quantity_period_start);
-  const quantityEnd = parsedInstant(billing.quantity_period_end);
-  if (quantityStart === null || quantityEnd === null || quantityStart >= quantityEnd || now < quantityStart || now >= quantityEnd) {
-    return 'unknown';
-  }
-
-  let malformedSucceededPeriod = false;
-  for (const payment of payments) {
-    if (payment.status !== 'succeeded') continue;
-    const targetStart = parsedInstant(payment.target_period_start);
-    const targetEnd = parsedInstant(payment.target_period_end);
-    if (targetStart === null || targetEnd === null || targetStart >= targetEnd) {
-      malformedSucceededPeriod = true;
-      continue;
-    }
-    if (targetStart <= now && targetEnd > now) return 'paid';
-  }
-  return malformedSucceededPeriod ? 'unknown' : 'trial';
+export function settlementBlocked(billing: BillingAccountSummary) {
+  return billing.commercial?.settlement_blocked === true || billing.commercial?.coverage_state === 'settlement_blocked';
 }
 
 export function availableBillingActions(billing: BillingAccountSummary): Array<BillingAction> {
   const actions: Array<BillingAction> = [];
+  if (settlementBlocked(billing)) return actions;
   if (billing.can_renew && billing.pending_slot_quantity === null) actions.push('renew');
   if (billing.status === 'active_paid' && billing.can_add_devices_now && billing.slot_quantity < billing.max_slot_quantity) actions.push('add_now');
   if (billing.pending_slot_quantity !== null && billing.pending_slot_quantity < billing.max_slot_quantity) actions.push('top_up_next');
@@ -198,6 +174,32 @@ export function buildBillingPaymentRequest(input: BillingIntentInput): BillingIn
   const required = Math.max(0, billing.slot_quantity - targetQuantity);
   if (!validExistingSelection(input, required)) return { ok: false, reason: 'invalid_retirement_selection' };
   return { ok: true, body: normalizedBody({ ...input, applyNow: false, futureChoice: null }) };
+}
+
+export function buildEarnedQuantityRequest(
+  billing: BillingAccountSummary, configurations: ConfigurationSummary[], target: number,
+  ids: string[], ordinals: number[], keepPaid: boolean
+): EarnedQuantityRequest | null {
+  const commercial = billing.commercial;
+  if (!commercial?.can_add_earned_devices_now || commercial.earned_retirement_target_quantity != null
+    || !billingProjectionIsCoherent(billing, configurations) || !Number.isInteger(target)
+    || target <= billing.slot_quantity || target > Math.min(3, billing.max_slot_quantity)) return null;
+  const pending = billing.pending_slot_quantity;
+  if (pending === null || pending >= target) return { target_quantity: target };
+  if (!keepPaid || ids.length + ordinals.length !== target - pending || !unique(ids) || !unique(ordinals)
+    || !ids.every(id => configurations.some(configuration => configuration.configuration_id === id))
+    || !ordinals.every(n => Number.isInteger(n) && n >= 1 && n <= target - billing.slot_quantity)) return null;
+  return { target_quantity: target, future_choice: 'keep_paid', retire_configuration_ids: ids, retire_new_configuration_ordinals: ordinals };
+}
+
+export function buildEarnedRetirementRequest(
+  billing: BillingAccountSummary, configurations: ConfigurationSummary[], target: number, ids: string[]
+): EarnedRetirementRequest | null {
+  if (!billing.commercial?.can_edit_earned_retirements || !billingProjectionIsCoherent(billing, configurations)
+    || !Number.isInteger(target) || target < billing.min_slot_quantity || target > Math.min(3, billing.slot_quantity)
+    || ids.length !== billing.slot_quantity - target || !unique(ids)
+    || !ids.every(id => configurations.some(configuration => configuration.configuration_id === id))) return null;
+  return { target_quantity: target, configuration_ids: ids };
 }
 
 export function isBillingPaymentCreateRequest(value: unknown): value is BillingPaymentCreateRequest {

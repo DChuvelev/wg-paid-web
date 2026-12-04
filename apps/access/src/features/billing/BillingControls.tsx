@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useMemo, useState } from 'react';
 import type { BillingAccountSummary, BillingPaymentCreateRequest, ConfigurationSummary } from '@wg-paid/api';
 import { configurationQuantity } from '../../i18n/deviceQuantity';
 import { useLocale } from '../../i18n/localeContext';
-import { availableBillingActions, buildBillingPaymentRequest, type BillingAction, type FutureChoice } from './billingIntent';
+import { availableBillingActions, buildBillingPaymentRequest, classifyCurrentQuantityPeriod, type BillingAction, type FutureChoice } from './billingIntent';
 import { RetirementPicker } from './RetirementPicker';
 import styles from './Billing.module.css';
 import { useHelpAnchor, useHelpBlocker } from '../help/helpContext';
@@ -47,7 +47,7 @@ export function BillingControls({ billing, configurations, disabled, onSubmit }:
     reset(next);
   // Reset drafts only when the authoritative billing projection changes.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [billing.access_grant_id, billing.slot_quantity, billing.pending_slot_quantity, billing.min_slot_quantity, billing.max_slot_quantity, billing.can_renew, billing.can_add_devices_now, billing.status]);
+  }, [billing.access_grant_id, billing.slot_quantity, billing.pending_slot_quantity, billing.min_slot_quantity, billing.max_slot_quantity, billing.can_renew, billing.can_add_devices_now, billing.status, billing.commercial?.settlement_blocked, billing.commercial?.coverage_state]);
 
   const min = action === 'add_now' ? billing.slot_quantity + 1
     : action === 'top_up_next' && billing.pending_slot_quantity !== null ? billing.pending_slot_quantity + 1
@@ -195,7 +195,7 @@ export function BillingControls({ billing, configurations, disabled, onSubmit }:
         <p className={styles.notice}>{t('billingTrialRenewImmediate')}</p>
       ) : null}
 
-      {action === 'top_up_next' && !billing.can_add_devices_now && targetQuantity > billing.slot_quantity ? (
+      {action === 'top_up_next' && classifyCurrentQuantityPeriod(billing) === 'trial' && !billing.can_add_devices_now && targetQuantity > billing.slot_quantity ? (
         <p className={styles.notice}>{t('billingTrialTopUpImmediate')}</p>
       ) : null}
 

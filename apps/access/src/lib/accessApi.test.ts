@@ -1,3 +1,4 @@
+import { client } from '../../../../packages/api/src/generated/client.gen';
 import { afterEach, expect, test, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({
@@ -26,7 +27,11 @@ const sdk = vi.hoisted(() => ({
   , referralCreate: vi.fn(), referralList: vi.fn(), referralReissue: vi.fn(), referralRevoke: vi.fn()
 }));
 
-vi.mock('@wg-paid/api', () => ({
+vi.mock('@wg-paid/api', async (original) => {
+  const { accountBillingEarnedQuantityV2AccountBillingEarnedQuantityPost, accountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPut } = await original<typeof import('@wg-paid/api')>();
+  return ({
+  accountBillingEarnedQuantityV2AccountBillingEarnedQuantityPost,
+  accountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPut,
   accountMeV2AccountMeGet: sdk.accountMe,
   accountMeUpdateV2AccountMePatch: sdk.accountMeUpdate,
   accountBillingPaymentCreateV2AccountBillingPaymentsPost: sdk.billingCreate,
@@ -53,10 +58,13 @@ vi.mock('@wg-paid/api', () => ({
   accountReferralsV2AccountReferralsGet: sdk.referralList,
   accountReferralReissueV2AccountReferralsInviteIdShareTokenReissuePost: sdk.referralReissue,
   accountReferralRevokeV2AccountReferralsInviteIdRevokePost: sdk.referralRevoke
-}));
+});
+});
 
 import {
   AccessApiError,
+  addEarnedQuantity,
+  updateEarnedRetirements,
   sendSupportMessage,
   changeInviteEmail,
   createBillingPayment,
@@ -446,4 +454,33 @@ test('updates Configuration routing through the generated operation with CSRF', 
     body: { mode: 'automatic' }
   }));
   expect(sdk.configurationRoutingUpdate.mock.calls.at(-1)?.[0].body).not.toHaveProperty('selector');
+});
+
+test('earned POST and PUT send distinct frozen contracts through the generated transport', async () => {
+  client.setConfig({ baseUrl: 'https://access.example.test' });
+  document.cookie = 'wg_access_csrf=synthetic%20csrf';
+  const fetch = vi.fn(async (request: Request) => request.method === 'POST'
+    ? Response.json({ status: 'provisioning', slot_quantity: 3, effective_at: '2026-12-01', configuration_ids: [] }, { status: 202 })
+    : Response.json({ target_quantity: 2, configuration_ids: [], effective_at: null }));
+  vi.stubGlobal('fetch', fetch);
+  try {
+    expect(await addEarnedQuantity('same-logical-key', { target_quantity: 3 })).toMatchObject({ status: 'provisioning' });
+    expect(await updateEarnedRetirements({ target_quantity: 2, configuration_ids: [] })).toMatchObject({ effective_at: null });
+    const [post, put] = fetch.mock.calls.map(([request]) => request);
+    expect([post!.method, new URL(post!.url).pathname, post!.headers.get('idempotency-key')])
+      .toEqual(['POST', '/v2/account/billing/earned-quantity', 'same-logical-key']);
+    expect([put!.method, new URL(put!.url).pathname, put!.headers.get('idempotency-key')])
+      .toEqual(['PUT', '/v2/account/billing/earned-retirements', null]);
+    expect(await post!.json()).toEqual({ target_quantity: 3 });
+    expect(await put!.json()).toEqual({ target_quantity: 2, configuration_ids: [] });
+    for (const request of [post!, put!]) {
+      expect(request.credentials).toBe('same-origin');
+      expect(request.headers.get('x-csrf-token')).toBe('synthetic csrf');
+    }
+    fetch.mockResolvedValueOnce(Response.json({}, { status: 409 }));
+    await expect(updateEarnedRetirements({ target_quantity: 1, configuration_ids: [] })).rejects.toMatchObject({ status: 409 });
+  } finally {
+    document.cookie = 'wg_access_csrf=; Max-Age=0';
+    vi.unstubAllGlobals();
+  }
 });

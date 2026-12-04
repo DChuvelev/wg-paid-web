@@ -1620,45 +1620,49 @@ describe('Users attribution filtering', () => {
   });
 
   test('resets attribution batching and scroll, discards cached extra pages, preserves load-more params and cancels old requests', async () => {
-    const batch = Array.from({ length: 100 }, (_, index) => ({ ...makeUser(), user_id: `batch-${index}`, email: `batch-${index}@example.test` }));
-    const extra = { ...makeUser(), user_id: 'extra', email: 'extra@example.test' };
+    const listUser = { ...makeUser(), grants: [], profiles: [], configurations: [] };
+    const batch = Array.from({ length: 100 }, (_, index) => ({ ...listUser, user_id: `batch-${index}`, email: `batch-${index}@example.test` }));
+    const extra = { ...listUser, user_id: 'extra', email: 'extra@example.test' };
     let resolveOld!: (rows: Array<AdminUserSummary>) => void;
     vi.mocked(loadUsers).mockImplementation(async (options) => options.invited_by_origin === 'campaign'
       ? new Promise((resolve) => { resolveOld = resolve; }) : options.offset === 0 ? batch : [extra]);
     renderAdmin();
-    await screen.findByText(batch[0]!.email);
-    const panel = within(document.getElementById('users')!);
+    const section = document.getElementById('users') ?? await screen.findByRole('region', { name: 'Users' });
+    const panel = within(section);
+    const userRow = (email: string) => section.querySelector(`article[aria-label="${email}"]`);
+    const status = (count: number) => section.textContent?.includes(`Loaded ${count}`);
+    await waitFor(() => expect(userRow(batch[0]!.email)).not.toBeNull());
     const list = panel.getByLabelText('Users list');
     Object.defineProperties(list, {
       clientHeight: { configurable: true, value: 500 }, scrollHeight: { configurable: true, value: 2000 },
       scrollTop: { configurable: true, writable: true, value: 1550 }
     });
     fireEvent.scroll(list);
-    await panel.findByText(extra.email);
-    expect(panel.getByText('Loaded 101')).toBeInTheDocument();
+    await waitFor(() => expect(userRow(extra.email)).not.toBeNull());
+    expect(status(101)).toBe(true);
     const origin = panel.getByLabelText('Invited by');
     fireEvent.change(origin, { target: { value: 'user' } });
     await waitFor(() => expect(loadUsers).toHaveBeenLastCalledWith({ query: '', limit: 100, offset: 0, sortBy: 'created_at', sortDir: 'desc', invited_by_origin: 'user' }, expect.any(AbortSignal)));
     expect(list.scrollTop).toBe(0);
-    await panel.findByText('Loaded 100');
-    expect(panel.queryByText(extra.email)).toBeNull();
+    await waitFor(() => expect(status(100)).toBe(true));
+    expect(userRow(extra.email)).toBeNull();
     list.scrollTop = 1550;
     fireEvent.scroll(list);
-    await panel.findByText(extra.email);
+    await waitFor(() => expect(userRow(extra.email)).not.toBeNull());
     expect(loadUsers).toHaveBeenLastCalledWith({ query: '', limit: 100, offset: 100, sortBy: 'created_at', sortDir: 'desc', invited_by_origin: 'user' }, expect.any(AbortSignal));
     fireEvent.change(origin, { target: { value: 'campaign' } });
     await waitFor(() => expect(loadUsers).toHaveBeenLastCalledWith(expect.objectContaining({ invited_by_origin: 'campaign', offset: 0 }), expect.any(AbortSignal)));
     const oldSignal = vi.mocked(loadUsers).mock.lastCall?.[1];
     fireEvent.change(origin, { target: { value: 'all' } });
-    expect(panel.queryByText(extra.email)).toBeNull();
-    await panel.findByText('Loaded 100');
+    expect(userRow(extra.email)).toBeNull();
+    await waitFor(() => expect(status(100)).toBe(true));
     expect(oldSignal?.aborted).toBe(true);
     expect(loadUsers).toHaveBeenLastCalledWith({ query: '', limit: 100, offset: 0, sortBy: 'created_at', sortDir: 'desc' }, expect.any(AbortSignal));
     await act(async () => resolveOld([extra]));
-    expect(panel.queryByText(extra.email)).toBeNull();
+    expect(userRow(extra.email)).toBeNull();
     fireEvent.change(origin, { target: { value: 'user' } });
-    expect(panel.queryByText(extra.email)).toBeNull();
-    await panel.findByText('Loaded 100');
+    expect(userRow(extra.email)).toBeNull();
+    await waitFor(() => expect(status(100)).toBe(true));
     expect(loadUsers).toHaveBeenLastCalledWith(expect.objectContaining({ invited_by_origin: 'user', offset: 0 }), expect.any(AbortSignal));
   }, 20000);
 
@@ -1681,4 +1685,17 @@ test('Billing direct hash survives login, fifth navigation link and logout clear
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
   await screen.findByText('Signed out.');
   expect(screen.queryByRole('heading', { name: 'Billing' })).toBeNull();
+});
+
+test('shows Pilot personal mail counts in expanded Users evidence', async () => {
+  const pilot = { ...makeUser(), personal_mail_counts: [
+    { kind: 'pilot_monthly', state: 'accepted', count: 2 },
+    { kind: 'pilot_monthly', state: 'uncertain', count: 1 }
+  ] };
+  await renderDashboard(pilot);
+  expect(screen.getByText(pilot.email).closest('details')).not.toHaveAttribute('open');
+  expandUser(pilot.email);
+  expect(screen.getByRole('heading', { name: 'Personal mail' })).toBeVisible();
+  expect(screen.getByText('Pilot monthly · Accepted by SMTP: 2')).toBeVisible();
+  expect(screen.getByText('Pilot monthly · Outcome unknown: 1')).toBeVisible();
 });

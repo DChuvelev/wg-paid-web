@@ -1,4 +1,8 @@
 import {
+  accountBillingEarnedQuantityV2AccountBillingEarnedQuantityPost,
+  accountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPut,
+  type EarnedQuantityRequest,
+  type EarnedRetirementRequest,
   accountBillingPaymentCreateV2AccountBillingPaymentsPost,
   accountBillingPendingRetirementsUpdateV2AccountBillingPendingRetirementsPut,
   accountBillingPaymentsV2AccountBillingPaymentsGet,
@@ -242,6 +246,20 @@ export async function updateBillingPendingRetirements(configurationIds: Array<st
     ...mutationOptions(),
     body: { configuration_ids: configurationIds }
   });
+  if (result.data) return result.data;
+  throw accessApiError(result.response);
+}
+
+export async function addEarnedQuantity(key: string, body: EarnedQuantityRequest) {
+  const result = await accountBillingEarnedQuantityV2AccountBillingEarnedQuantityPost({
+    ...mutationOptions(), headers: { ...getCsrfHeaders(), 'Idempotency-Key': key }, body
+  });
+  if (result.response?.status === 202 && result.data) return result.data;
+  throw accessApiError(result.response);
+}
+
+export async function updateEarnedRetirements(body: EarnedRetirementRequest) {
+  const result = await accountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPut({ ...mutationOptions(), body });
   if (result.data) return result.data;
   throw accessApiError(result.response);
 }

@@ -79,3 +79,75 @@ test('a new committed search aborts the pending old request and ignores its late
  expect(screen.queryByRole('button',{name:'synthetic@example.test'})).toBeNull();
  expect(screen.getByText('Нет аккаунтов на этой странице.')).toBeVisible();
 });
+
+test('uses server cohort, gross, referral and mail evidence separately from the lookback', async () => {
+  vi.mocked(loadBillingOverview).mockResolvedValue({
+    ...overview, succeeded_gross_kopeks: 12345, commercial_active_period_sources: { paid: 3, earned: 2 },
+    settlement_by_severity: { info: 1, warning: 2, critical: 3 },
+    referral_analytics: {
+      activated_at: at, awards_enabled: true, registered: 4, qualified_first_payments: 1,
+      qualified_conversion: 0.25, earned_months: 1, consumed_months: 0, available_months: 1,
+      unclassified_payment_accounts: 7,
+      first_payment_weeks: [{ start_utc: at, end_utc: '2026-11-08T00:00:00Z', complete: false, phase: 'mixed', first_full_paid_accounts: 2 }]
+    }
+  });
+  vi.mocked(loadBillingAccount).mockResolvedValue({
+    as_of_utc: at, account, timeline: [], timeline_truncated: false, reminder_delivery_read_tracking: false,
+    referral_audit: [{ invite_id: 'invite-evidence', invitee_display_name: null, invitee_user_id: null, invitee_account_id: null,
+      issued_at: at, registered_at: at, earned_at: at, consumed_at: at, period_start: at, period_end: at, qualifying_payment_id: 'paid-evidence', grant_id: 'grant-evidence' }],
+    referral_audit_truncated: true, personal_mail_truncated: true,
+    personal_mail: ['accepted', 'claimed', 'uncertain', 'queued', 'failed', 'suppressed', 'future'].map(state =>
+      ({ kind: 'referral_reward', state, attempt_count: 1, error_code: null, created_at: at, claimed_at: at, completed_at: null }))
+  });
+  mount();
+  const analytics = await screen.findByRole('region', { name: 'Реферальная программа' });
+  expect(within(analytics).getByText(/25\s*%/)).toBeVisible();
+  expect(within(analytics).getByText(/Неделя запуска.*неполная неделя/)).toBeVisible();
+  expect(within(analytics).getByText(/неоднозначной истории платежей: 7/)).toBeVisible();
+  expect(screen.getByText('123.45 RUB')).toBeVisible();
+  fireEvent.click(await screen.findByRole('button', { name: 'synthetic@example.test' }));
+  const detail = await screen.findByRole('region', { name: 'Выбранный аккаунт' });
+  fireEvent.click(within(detail).getByText('Реферальная история'));
+  fireEvent.click(within(detail).getByText('Персональная почта'));
+  expect(within(detail).getByText('Пользователь без имени')).toBeVisible();
+  expect(within(detail).getByText('paid-evidence')).toBeVisible();
+  expect(within(detail).getByText(/Реферальная история ограничена/)).toBeVisible();
+  expect(within(detail).getByText(/Список персональной почты ограничен/)).toBeVisible();
+  for (const label of ['Принято SMTP', 'Отправляется', 'Результат неизвестен', 'В очереди', 'Ошибка', 'Подавлено', 'Неизвестное состояние']) {
+    expect(within(detail).getByText(`Реферальный бонус · ${label}`)).toBeVisible();
+  }
+});
+
+test('dormant program shows historical weeks and Review suppresses analytics', async () => {
+  const referral = {
+    activated_at: null, awards_enabled: false, registered: 0, qualified_first_payments: 0,
+    qualified_conversion: null, earned_months: 0, consumed_months: 0, available_months: 0,
+    unclassified_payment_accounts: 0,
+    first_payment_weeks: [{ start_utc: at, end_utc: '2026-11-08T00:00:00Z', complete: true, phase: 'before' as const, first_full_paid_accounts: 7 }]
+  };
+  vi.mocked(loadBillingOverview).mockImplementation(async (_days, scope) => ({
+    ...overview, scope: scope ?? 'commercial', referral_analytics: scope === 'review' ? null : referral
+  }));
+  mount();
+  const analytics = await screen.findByRole('region', { name: 'Реферальная программа' });
+  expect(within(analytics).getByText(/Программа ещё не запущена/)).toBeVisible();
+  expect(within(analytics).getByText('Нет данных')).toBeVisible();
+  expect(within(analytics).getByText('7')).toBeVisible();
+  fireEvent.change(screen.getByLabelText('Область'), { target: { value: 'review' } });
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Реферальная программа' })).toBeNull());
+});
+
+test.each([['info', false, -1], ['info', true, 899], ['warning', true, 900], ['critical', true, 86400]] as const)(
+  'displays the server settlement severity %s and boundary age %s / %i', async (severity, boundary_due, boundary_age_seconds) => {
+    vi.mocked(loadBillingAccount).mockResolvedValue({
+      as_of_utc: at, account: { ...account, settlement: { severity, boundary_at: at, boundary_due, boundary_age_seconds, unresolved_count: 7, unbound_count: 2 } },
+      timeline: [], timeline_truncated: false, reminder_delivery_read_tracking: false
+    });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: 'synthetic@example.test' }));
+    const detail = await screen.findByRole('region', { name: 'Выбранный аккаунт' });
+    expect(within(detail).getByText(severity.toUpperCase())).toBeVisible();
+    expect(within(detail).getByText(/Неразрешённые: 7 · без привязки: 2/)).toBeVisible();
+    expect(within(detail).getByText(new RegExp(`${boundary_age_seconds} с`))).toBeVisible();
+  }
+);

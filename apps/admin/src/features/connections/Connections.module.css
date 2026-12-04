@@ -74,3 +74,7 @@
 .attributionFilter { grid-column: 1 / -1; }
 .attributionColumn { width: 14rem; }
 .connectionsTable .attributionCell { white-space: normal; overflow-wrap: anywhere; }
+
+.catalogOverflow { overflow-x: auto; }
+.catalogTable { width: 100%; border-collapse: collapse; }
+.catalogTable th, .catalogTable td { padding: .5rem; text-align: left; border-bottom: 1px solid currentColor; white-space: nowrap; }

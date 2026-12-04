@@ -1,9 +1,12 @@
+import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
-import type { AccountMeResponse, BillingPaymentSummary, ConfigurationSummary, ReferralInviteSummary } from '@wg-paid/api';
+import type { AccountMeResponse, BillingPaymentSummary, CommercialView, ConfigurationSummary, ReferralInviteSummary } from '@wg-paid/api';
 import {
   AccessApiError,
+  addEarnedQuantity,
+  updateEarnedRetirements,
   createBillingPayment,
   createConfiguration,
   createReferral,
@@ -34,6 +37,8 @@ vi.mock('../../lib/accessApi', async (importOriginal) => {
     ...actual,
     consumeMagicLink: vi.fn(),
     createBillingPayment: vi.fn(),
+    addEarnedQuantity: vi.fn(),
+    updateEarnedRetirements: vi.fn(),
     createConfiguration: vi.fn(),
     createProfileConfigDownload: vi.fn(),
     loadAccount: vi.fn(),
@@ -219,6 +224,17 @@ const referral = (inviteId: string, state: ReferralInviteSummary['state'] = 'act
   can_reissue_share_link: state === 'active'
 });
 
+const commercialView = (source: CommercialView['current_period_source'] = 'trial', overrides: Partial<CommercialView> = {}): CommercialView => ({
+  current_period_source: source, coverage_state: source === 'trial' ? 'trial' : 'covered',
+  service_through: new Date(Date.now() + 86400000).toISOString(),
+  paid_through: source === 'paid' ? new Date(Date.now() + 86400000).toISOString() : null,
+  next_payment_due_at: null, available_months: 0, earned_months_total: 0, consumed_months_total: 0,
+  direct_registrations: 0, program_registrations: 0, program_active: false, paid_reactivation_required: false,
+  settlement_blocked: false, can_add_earned_devices_now: false, can_edit_earned_retirements: false,
+  earned_retirement_target_quantity: null, earned_retirement_effective_at: null, earned_retirement_configuration_ids: [],
+  ...overrides
+});
+
 const commercialAccount = (
   status: NonNullable<AccountMeResponse['billing']>['status'] = 'trial',
   overrides: Partial<NonNullable<AccountMeResponse['billing']>> = {}
@@ -243,6 +259,9 @@ const commercialAccount = (
     pending_period_end: null,
     pending_monthly_amount_kopeks: null,
     retirement_configuration_ids: [],
+    commercial: status === 'trial' ? commercialView()
+      : status === 'active_paid' ? commercialView('paid')
+        : commercialView(null, { coverage_state: status === 'expired' ? 'inactive' : 'settlement_blocked', service_through: null }),
     can_renew: status !== 'past_due',
     can_add_devices_now: status === 'active_paid',
     currency: 'RUB',
@@ -803,7 +822,7 @@ test('plain q3 trial presents only current trial semantics and no one-option act
   const billing = (await screen.findByRole('heading', { name: 'Access and billing' })).closest('section')!;
   expect(within(billing).getByRole('heading', { name: 'Current trial period' })).toBeTruthy();
   expect(within(billing).getByText('3 devices')).toBeTruthy();
-  expect(within(billing).getByText(/Trial ends/)).toBeTruthy();
+  expect(within(billing).getByText(/Access guaranteed through/)).toBeTruthy();
   expect(within(billing).queryByText(/Access is paid through/)).toBeNull();
   expect(within(billing).queryByText(/499/)).toBeNull();
   expect(within(billing).queryByRole('radio', { name: /Renew next month/ })).toBeNull();
@@ -819,7 +838,7 @@ test('new billing presentation copy switches completely between English and Russ
   const billing = (await screen.findByRole('heading', { name: 'Доступ и оплата' })).closest('section')!;
   expect(within(billing).getByRole('heading', { name: 'Текущий пробный период' })).toBeTruthy();
   expect(within(billing).getByText('3 устройства')).toBeTruthy();
-  expect(within(billing).getByText(/Пробный период закончится/)).toBeTruthy();
+  expect(within(billing).getByText(/Доступ гарантирован до/)).toBeTruthy();
   expect(within(billing).queryByText('Current trial period')).toBeNull();
   expect(within(billing).queryByRole('button', { name: /Continue to payment|Pay for the next period/  })).toBeNull();
 });
@@ -849,7 +868,7 @@ test('trial q3 to paid q1 validity-gates the CTA until exactly one device is kep
 test('active-paid q3 remains a trial tail when succeeded coverage starts only in the future', async () => {
   const boundary = new Date(Date.now() + 86400000).toISOString();
   const nextEnd = new Date(Date.now() + 32 * 86400000).toISOString();
-  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', { commercial: commercialView(),
     slot_quantity: 3, monthly_amount_kopeks: 49900, can_add_devices_now: false, can_renew: false,
     pending_slot_quantity: 1, pending_period_start: boundary, pending_period_end: nextEnd,
     pending_monthly_amount_kopeks: 29900, retirement_configuration_ids: ['configuration-2', 'configuration-3']
@@ -884,9 +903,9 @@ test('genuinely paid current q3 at max remains paid when add-now capability is f
   expect(within(billing).queryByRole('heading', { name: 'Current trial period' })).toBeNull();
 });
 
-test('active-paid current presentation stays neutral while payment history is unavailable', async () => {
+test('missing Commercial projection stays neutral while payment history is unavailable', async () => {
   let rejectHistory!: (error: unknown) => void;
-  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', { commercial: null,
     slot_quantity: 3, monthly_amount_kopeks: 49900, can_add_devices_now: false
   }));
   vi.mocked(loadConfigurations).mockResolvedValue([...configurations, configurationThree]);
@@ -986,8 +1005,7 @@ test('fails closed when billing ownership cannot be mapped to current configurat
 test('past-due commercial account has no payment action and cannot POST', async () => {
   vi.mocked(loadAccount).mockResolvedValue(commercialAccount('past_due'));
   renderApp('/account');
-  expect(await screen.findByText('Payment overdue')).toBeTruthy();
-  expect(screen.getByText(/new payment is unavailable/i)).toBeTruthy();
+  expect(await screen.findByText('Your payment is being reconciled.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Pay for|Renew/ })).toBeNull();
   expect(createBillingPayment).not.toHaveBeenCalled();
 });
@@ -1016,7 +1034,7 @@ test('trial first-payment increase explains immediate availability and submits n
 });
 
 test('paid preserved-trial-tail top-up explains immediate availability when add-now is unavailable', async () => {
-  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', { commercial: commercialView(),
     slot_quantity: 1,
     monthly_amount_kopeks: 29900,
     pending_slot_quantity: 1,
@@ -1932,7 +1950,8 @@ test.each([
   if (kind === 'inactive grant') current.grants = current.grants.map((grant) => ({ ...grant, status: 'revoked' }));
   if (kind === 'other selected grant') current.grants = [...current.grants, { ...current.grants[0]!, id: 'synthetic-other', configuration_limit_management: 'admin' }];
   if (kind === 'inconsistent quantity') current.billing = { ...current.billing!, slot_quantity: 3 };
-  if (kind === 'invalid trial interval') current.billing = { ...current.billing!, quantity_period_end: new Date(Date.now() - 1000).toISOString() };
+  if (kind === 'invalid trial interval') current.billing = { ...current.billing!, commercial: commercialView('trial', { service_through: null }) };
+  if (kind === 'paid trial tail') current.billing = { ...current.billing!, commercial: commercialView() };
   vi.mocked(loadAccount).mockResolvedValue(current);
   if (kind === 'paid current period') vi.mocked(loadBillingPayments).mockResolvedValue([currentPaidPayment()]);
   if (kind === 'paid trial tail') vi.mocked(loadBillingPayments).mockResolvedValue([billingPayment('synthetic-future', 'succeeded', {
@@ -1946,7 +1965,7 @@ test.each([
   const dialog = await screen.findByRole('dialog', { name: 'Доступ и оплата' });
   const phrase = resources.ru.helpTrialInvitationBenefits;
   expect(within(dialog).queryByText(phrase)).toBeNull();
-  expect(within(dialog).getAllByText(/пробный доступ|Доступ оплачен|Актуальное состояние доступа/)).toHaveLength(1);
+  expect(within(dialog).getAllByText(/пробный доступ|Доступ гарантирован|Актуальное состояние доступа/)).toHaveLength(1);
   expect(createBillingPayment).not.toHaveBeenCalled();
 });
 
@@ -1998,7 +2017,7 @@ test('P33 unresolved referral data and a pending referral mutation still suspend
 
 test('Commercial Help preserves the first five Russian topics, places support sixth and return last with existing highlight and completion', async () => {
   const end = new Date(Date.now() + 86400000).toISOString();
-  const current = commercialAccount('active_paid', { slot_quantity: 1, monthly_amount_kopeks: 29900,
+  const current = commercialAccount('active_paid', { commercial: commercialView(),  slot_quantity: 1, monthly_amount_kopeks: 29900,
     pending_slot_quantity: 1, pending_period_start: end, pending_period_end: new Date(Date.now() + 31 * 86400000).toISOString(), pending_monthly_amount_kopeks: 29900 });
   current.referrals = { ...account.referrals, enabled: true, can_create: true };
   vi.mocked(loadAccount).mockResolvedValue(current);
@@ -2016,7 +2035,7 @@ test('Commercial Help preserves the first five Russian topics, places support si
     const body = dialog.querySelector('#account-help-card-body')!.textContent;
     if (index === 0) expect(body).toBe(resources.ru.helpBody_userName);
     if (index === 1) {
-      expect(body).toBe(`Сейчас у вас пробный доступ до ${new Date(current.billing!.quantity_period_end).toLocaleDateString('ru-RU')} для 1 устройства.Следующий оплаченный период — 1 устройство.Если хотите использовать больше устройств, их можно добавить ниже.`);
+      expect(body).toBe(`Сейчас у вас пробный доступ до ${new Date(current.billing!.commercial!.service_through!).toLocaleDateString('ru-RU')} для 1 устройства.Следующий оплаченный период — 1 устройство.Если хотите использовать больше устройств, их можно добавить ниже.`);
       const target = document.querySelector('[data-help-anchor="billing"]')! as HTMLElement;
       expect(within(target).getByText('Текущий пробный период')).toBeTruthy();
       expect(within(target).getByText('Следующий оплаченный период')).toBeTruthy();
@@ -2153,4 +2172,148 @@ test('P33 Review has no Help UI or Help persistence activity', async () => {
   await screen.findByRole('button', { name: 'Download WireGuard configuration' });
   expect(screen.queryByRole('button', { name: 'Help' })).toBeNull();
   expect(localStorage.getItem(helpStorageKey(reviewAccount.user_id))).toBeNull();
+});
+
+test('renders earned coverage and the permitted bonus history fields as text', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+    commercial: commercialView('earned', { available_months: 2, earned_months_total: 3, consumed_months_total: 1, program_active: true }),
+    bonus_history: [
+      { invitee_display_name: '<img src=x>', earned_at: '2026-11-02T00:00:00Z', consumed_at: null },
+      { invitee_display_name: '   ', earned_at: '2026-11-03T00:00:00Z', consumed_at: '2026-12-01T00:00:00Z' }
+    ]
+  }));
+  renderApp('/account');
+  expect(await screen.findByText('Bonus access')).toBeTruthy();
+  expect(screen.getByText('Available bonus months: 2')).toBeTruthy();
+  fireEvent.click(screen.getByText('Bonus details'));
+  expect(screen.getByText('<img src=x>').querySelector('img')).toBeNull();
+  expect(screen.getByText('Unnamed user').parentElement?.textContent).toContain('Used');
+});
+
+test('expired banked credits remain visible and settlement suppresses new checkout', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('expired', {
+    commercial: commercialView(null, { coverage_state: 'inactive', available_months: 2, paid_reactivation_required: true })
+  }));
+  vi.mocked(loadConfigurations).mockResolvedValue([]);
+  const app = renderApp('/account');
+  expect(await screen.findByText('Access expired')).toBeTruthy();
+  expect(screen.getByText('Available bonus months: 2')).toBeTruthy();
+  expect(screen.getByText(/Pay for one full month/)).toBeTruthy();
+  app.unmount();
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+    commercial: commercialView(null, { coverage_state: 'settlement_blocked', settlement_blocked: true, service_through: null })
+  }));
+  vi.mocked(loadConfigurations).mockResolvedValue(configurations);
+  renderApp('/account');
+  expect(await screen.findByText('Your payment is being reconciled.')).toBeTruthy();
+  expect(screen.queryByText('Access expired')).toBeNull();
+  expect(screen.queryByRole('button', { name: /pay for the next period/i })).toBeNull();
+  expect(createBillingPayment).not.toHaveBeenCalled();
+});
+
+test.each([false, true])('invitation Help shows the award sentence only for program_active=%s', async program_active => {
+  const current = commercialAccount('trial', { commercial: commercialView('trial', { program_active }) });
+  current.referrals = { ...account.referrals, enabled: true, can_create: true };
+  vi.mocked(loadAccount).mockResolvedValue(current);
+  renderApp('/account');
+  fireEvent.click(await screen.findByRole('button', { name: 'Help' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Invitations' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Invitations' });
+  expect(dialog.textContent?.includes(resources.en.helpReferralBonus)).toBe(program_active);
+  fireEvent.click(screen.getByRole('button', { name: 'RU' }));
+  expect((await screen.findByRole('dialog', { name: 'Приглашения' })).textContent?.includes(resources.ru.helpReferralBonus)).toBe(program_active);
+});
+
+test('free earned add retries after reload with the exact key and payload', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+    can_renew: false, can_add_devices_now: false,
+    commercial: commercialView('earned', { can_add_earned_devices_now: true })
+  }));
+  vi.mocked(addEarnedQuantity).mockReset().mockRejectedValueOnce(new TypeError('network failure')).mockResolvedValueOnce({
+    status: 'provisioning', slot_quantity: 3, effective_at: '2026-12-01T00:00:00Z', configuration_ids: ['configuration-3']
+  });
+  const app = renderApp('/account');
+  fireEvent.click(await screen.findByRole('button', { name: 'Add devices for the bonus period' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm free addition' }));
+  await screen.findByText(/addition result is uncertain/i);
+  app.unmount();
+  renderApp('/account');
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry the same device addition' }));
+  expect(await screen.findByText(/Device addition accepted/)).toBeTruthy();
+  expect(addEarnedQuantity).toHaveBeenCalledTimes(2);
+  expect(vi.mocked(addEarnedQuantity).mock.calls[1]).toEqual(vi.mocked(addEarnedQuantity).mock.calls[0]);
+  expect(vi.mocked(addEarnedQuantity).mock.calls[0]?.[1]).toEqual({ target_quantity: 3 });
+  expect(createBillingPayment).not.toHaveBeenCalled();
+});
+
+test('an uncertain earned retirement refreshes without automatically replaying the PUT', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+    can_renew: false, can_add_devices_now: false,
+    commercial: commercialView('earned', { can_edit_earned_retirements: true })
+  }));
+  vi.mocked(updateEarnedRetirements).mockReset().mockRejectedValueOnce(new AccessApiError(409));
+  renderApp('/account');
+  fireEvent.click(await screen.findByRole('button', { name: 'Schedule a reduction' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Laptop/ }));
+  fireEvent.click(screen.getByRole('button', { name: resources.en.billingSaveRetirements }));
+  expect(await screen.findByText(/device selection changed/i)).toBeTruthy();
+  await waitFor(() => expect(loadAccount).toHaveBeenCalledTimes(2));
+  expect(updateEarnedRetirements).toHaveBeenCalledTimes(1);
+  expect(updateEarnedRetirements).toHaveBeenCalledWith({ target_quantity: 1, configuration_ids: [expect.any(String)] });
+  expect(createBillingPayment).not.toHaveBeenCalled();
+});
+
+test('earned add preserves the purchased successor with one old and one newly added position', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('active_paid', {
+    can_renew: false, can_add_devices_now: false,
+    commercial: commercialView('earned', { can_add_earned_devices_now: true }),
+    pending_slot_quantity: 1, pending_period_start: '2027-01-01T00:00:00Z', pending_period_end: '2027-02-01T00:00:00Z',
+    pending_monthly_amount_kopeks: 29900, retirement_configuration_ids: ['configuration-1']
+  }));
+  vi.mocked(addEarnedQuantity).mockReset().mockResolvedValue({
+    status: 'accepted', slot_quantity: 3, effective_at: '2026-12-01T00:00:00Z', configuration_ids: ['configuration-3']
+  });
+  renderApp('/account');
+  fireEvent.click(await screen.findByRole('button', { name: 'Add devices for the bonus period' }));
+  const submit = screen.getByRole('button', { name: 'Confirm free addition' });
+  expect(submit).toBeDisabled();
+  fireEvent.click(screen.getByRole('checkbox', { name: /Keep the purchased next period/ }));
+  const picker = screen.getByRole('group', { name: resources.en.billingRetirementLegend });
+  fireEvent.click(within(picker).getByRole('checkbox', { name: /Laptop/ }));
+  expect(submit).toBeDisabled();
+  const newPosition = within(picker).getAllByRole('checkbox')[2]!;
+  fireEvent.click(newPosition);
+  expect(submit).toBeEnabled();
+  fireEvent.click(submit);
+  await screen.findByText(/Device addition accepted/);
+  expect(addEarnedQuantity).toHaveBeenCalledWith(expect.any(String), {
+    target_quantity: 3, future_choice: 'keep_paid', retire_configuration_ids: ['configuration-2'], retire_new_configuration_ordinals: [1]
+  });
+  expect(createBillingPayment).not.toHaveBeenCalled();
+});
+
+test('earned retirement can be reselected and canceled without changing active devices', async () => {
+  const state = commercialAccount('active_paid', {
+    can_renew: false, can_add_devices_now: false,
+    commercial: commercialView('earned', { can_edit_earned_retirements: true, earned_retirement_target_quantity: 1,
+      earned_retirement_effective_at: '2027-01-01T00:00:00Z', earned_retirement_configuration_ids: ['configuration-1'] })
+  });
+  vi.mocked(loadAccount).mockResolvedValue(state);
+  vi.mocked(updateEarnedRetirements).mockReset()
+    .mockResolvedValueOnce({ target_quantity: 1, configuration_ids: ['configuration-2'], effective_at: '2027-01-01T00:00:00Z' })
+    .mockResolvedValueOnce({ target_quantity: 2, configuration_ids: [], effective_at: null });
+  renderApp('/account');
+  expect(await screen.findByText('Scheduled quantity: 1')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: resources.en.billingEditRetirements }));
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Device #7' }));
+  fireEvent.click(screen.getByRole('checkbox', { name: /Laptop/ }));
+  fireEvent.click(screen.getByRole('button', { name: resources.en.billingSaveRetirements }));
+  expect(await screen.findByText(/Reduction scheduled for/)).toBeTruthy();
+  expect(updateEarnedRetirements).toHaveBeenNthCalledWith(1, { target_quantity: 1, configuration_ids: ['configuration-2'] });
+  const cancel = await screen.findByRole('button', { name: 'Cancel scheduled reduction' });
+  await waitFor(() => expect(cancel).toBeEnabled());
+  fireEvent.click(cancel);
+  expect(await screen.findByText('Scheduled reduction canceled.')).toBeTruthy();
+  expect(updateEarnedRetirements).toHaveBeenNthCalledWith(2, { target_quantity: 2, configuration_ids: [] });
+  expect(within(screen.getByRole('list', { name: 'Your devices' })).getAllByRole('listitem')).toHaveLength(2);
 });

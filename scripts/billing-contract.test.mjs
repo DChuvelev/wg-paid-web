@@ -3,9 +3,10 @@ import { test, expect } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { projectBilling, verifyBilling } from './billing-contract.mjs';
 test('pins authoritative source and exact deterministic GET-only Billing closure', async () => {
-  expect(await verifyBilling()).toMatchObject({ paths: 4, operations: 4, schemas: 10 });
+  expect(await verifyBilling()).toMatchObject({ paths: 4, operations: 4, schemas: 17 });
   const source = JSON.parse(await readFile('openapi/VM121.billing-r01a.source.json'));
-  const d = JSON.parse(projectBilling(source));
+  const current = JSON.parse(await readFile('openapi/openapi.json'));
+  const d = JSON.parse(projectBilling(current));
   expect(Object.keys(d.paths)).toEqual(['/v2/admin/billing/accounts','/v2/admin/billing/accounts/{account_id}','/v2/admin/billing/overview','/v2/admin/billing/payments']);
   for (const value of Object.values(d.paths)) expect(Object.keys(value)).toEqual(['get']);
   const params = d.paths['/v2/admin/billing/accounts'].get.parameters;
@@ -15,9 +16,16 @@ test('pins authoritative source and exact deterministic GET-only Billing closure
   expect(d.components.schemas.AccountDetailResponse.properties).not.toHaveProperty('payments');
   expect(d.components.schemas.TimelineEvent.properties).toHaveProperty('at_utc');
   expect(d.components.schemas.TimelineEvent.properties).not.toHaveProperty('occurred_at_utc');
-  const old = JSON.parse(await readFile('openapi/openapi.json'));
-  for (const [p,v] of Object.entries(old.paths)) expect(source.paths[p]).toEqual(v);
-  for (const [p,v] of Object.entries(old.components.schemas)) expect(source.components.schemas[p]).toEqual(v);
+  for (const [p,v] of Object.entries(source.paths)) expect(current.paths[p]).toEqual(v);
+  for (const [name, historical] of Object.entries(source.components.schemas)) {
+    const schema = current.components.schemas[name];
+    const { properties, ...rest } = historical;
+    if (properties) {
+      expect(schema).toEqual({ ...rest, properties: expect.objectContaining(properties) });
+    } else {
+      expect(schema).toEqual(historical);
+    }
+  }
   const bc = JSON.parse(await readFile('openapi/broadcasts.json'));
   for (const [p,v] of Object.entries(bc.paths)) expect(source.paths[p]).toEqual(v);
   const broken = structuredClone(source); delete broken.components.schemas.TimelineEvent;

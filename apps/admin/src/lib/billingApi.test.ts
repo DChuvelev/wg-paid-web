@@ -31,3 +31,24 @@ test('rejects out of bounds pagination and search before network', async () => {
   await expect(loadBillingAccounts({limit:50,offset:0,query:'a'.repeat(121)})).rejects.toThrow(RangeError);
   await expect(loadBillingAccount('id',101)).rejects.toThrow(RangeError);
 });
+
+test('real generated Admin requests carry the new evidence through the existing GET adapters', async () => {
+  const { client: mainClient } = await import('../../../../packages/api/src/generated/client.gen');
+  const { loadRuntimeConnections, loadUsers } = await import('./adminApi');
+  client.setConfig({ baseUrl: 'https://admin.example.test' });
+  mainClient.setConfig({ baseUrl: 'https://admin.example.test' });
+  const fixtures = new Map([
+    ['/v2/admin/billing/overview', { commercial_active_period_sources: { paid: 2, earned: 1 }, settlement_by_severity: { warning: 1 }, referral_analytics: null }],
+    ['/v2/admin/runtime/connections', { selectors: [{ selector: 1, public_ip: '198.51.100.1', ip_state: 'stale' }], selector_catalog_stale: true }],
+    ['/v2/admin/users', [{ personal_mail_counts: [{ kind: 'pilot_monthly', state: 'accepted', count: 1 }] }]]
+  ]);
+  const transport = vi.fn(async (request: Request) => Response.json(fixtures.get(new URL(request.url).pathname)));
+  vi.stubGlobal('fetch', transport);
+  expect(await loadBillingOverview(30, 'review')).toMatchObject({ referral_analytics: null, settlement_by_severity: { warning: 1 } });
+  expect(await loadRuntimeConnections()).toMatchObject({ selectors: [{ ip_state: 'stale' }], selector_catalog_stale: true });
+  expect(await loadUsers({ limit: 100, offset: 0, sortBy: 'created_at', sortDir: 'desc' })).toMatchObject([
+    { personal_mail_counts: [{ kind: 'pilot_monthly', state: 'accepted', count: 1 }] }
+  ]);
+  expect(transport.mock.calls.map(([r]) => new URL(r.url).pathname)).toEqual([...fixtures.keys()]);
+  expect(transport.mock.calls.every(([r]) => r.method === 'GET' && r.credentials === 'same-origin')).toBe(true);
+});

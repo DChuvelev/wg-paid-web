@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import type { BillingAccountSummary, BillingPaymentSummary, ConfigurationSummary } from '@wg-paid/api';
-import { billingProjectionIsCoherent, buildBillingPaymentRequest, classifyCurrentQuantityPeriod, selectBillingConfigurations } from './billingIntent';
+import type { BillingAccountSummary, CommercialView, ConfigurationSummary } from '@wg-paid/api';
+import { billingProjectionIsCoherent, buildBillingPaymentRequest, buildEarnedQuantityRequest, buildEarnedRetirementRequest, classifyCurrentQuantityPeriod, selectBillingConfigurations } from './billingIntent';
 
 const billing = (overrides: Partial<BillingAccountSummary> = {}): BillingAccountSummary => ({
   access_grant_id: 'grant-billing', status: 'active_paid',
@@ -19,13 +19,14 @@ const configuration = (id: string, grant = 'grant-billing', ordinal = Number(id.
 });
 const configurations = [configuration('configuration-1'), configuration('configuration-2')];
 
-const payment = (overrides: Partial<BillingPaymentSummary> = {}): BillingPaymentSummary => ({
-  payment_id: 'payment-1', status: 'succeeded', provider_status: 'succeeded', kind: 'initial',
-  amount_kopeks: 49900, currency: 'RUB', quantity_before: 3, quantity_after: 3,
-  target_period_start: '2026-09-01T00:00:00Z', target_period_end: '2026-10-01T00:00:00Z',
-  calculation: null, created_at: '2026-09-01T00:00:00Z', updated_at: '2026-09-01T00:00:00Z',
-  succeeded_at: '2026-09-01T00:00:00Z', ...overrides
-});
+const commercial: CommercialView = {
+  available_months: 1, earned_months_total: 2, consumed_months_total: 1,
+  can_add_earned_devices_now: true, can_edit_earned_retirements: true,
+  coverage_state: 'covered', current_period_source: 'earned', direct_registrations: 4, program_registrations: 3,
+  earned_retirement_configuration_ids: [], earned_retirement_target_quantity: null,
+  earned_retirement_effective_at: null, next_payment_due_at: null, paid_reactivation_required: false,
+  paid_through: null, program_active: true, service_through: null, settlement_blocked: false
+};
 
 function request(overrides: Partial<Parameters<typeof buildBillingPaymentRequest>[0]> = {}) {
   return buildBillingPaymentRequest({
@@ -36,31 +37,30 @@ function request(overrides: Partial<Parameters<typeof buildBillingPaymentRequest
 }
 
 describe('billing intent', () => {
-  test('classifies a genuinely paid max-q3 current period from succeeded payment coverage', () => {
-    const current = billing({
-      status: 'active_paid', slot_quantity: 3, monthly_amount_kopeks: 49900,
-      can_add_devices_now: false
-    });
-    expect(classifyCurrentQuantityPeriod(current, [payment()], Date.parse('2026-09-15T00:00:00Z'))).toBe('paid');
+  test.each(['paid', 'trial', 'earned', null] as const)('uses the server current period source %s', source => {
+    expect(classifyCurrentQuantityPeriod(billing({ commercial: { ...commercial, current_period_source: source } }))).toBe(source ?? 'unknown');
+    expect(classifyCurrentQuantityPeriod(billing())).toBe('unknown');
   });
 
-  test('classifies an active-paid preserved trial tail when succeeded coverage begins in the future', () => {
-    const current = billing({
-      status: 'active_paid', slot_quantity: 3, monthly_amount_kopeks: 49900,
-      can_add_devices_now: false,
-      pending_slot_quantity: 1, pending_period_start: '2026-10-01T03:00:00+03:00',
-      pending_period_end: '2026-11-01T00:00:00Z', pending_monthly_amount_kopeks: 29900,
-      retirement_configuration_ids: ['configuration-2', 'configuration-3'], can_renew: false
-    });
-    const future = payment({ target_period_start: '2026-10-01T00:00:00Z', target_period_end: '2026-11-01T00:00:00Z' });
-    expect(classifyCurrentQuantityPeriod(current, [future], Date.parse('2026-09-15T00:00:00Z'))).toBe('trial');
+  test('earned add selects only logical configurations and ordinals within the added set', () => {
+    const current = billing({ commercial, pending_slot_quantity: 1, pending_period_start: '2026-10-01',
+      pending_period_end: '2026-11-01', pending_monthly_amount_kopeks: 29900, retirement_configuration_ids: ['configuration-1'] });
+    expect(buildEarnedQuantityRequest(current, configurations, 3, ['configuration-2'], [1], true))
+      .toEqual({ target_quantity: 3, future_choice: 'keep_paid', retire_configuration_ids: ['configuration-2'], retire_new_configuration_ordinals: [1] });
+    expect(buildEarnedQuantityRequest(current, configurations, 3, ['configuration-2'], [2], true)).toBeNull();
+    expect(buildEarnedQuantityRequest(current, configurations, 3, ['other'], [1], true)).toBeNull();
+    expect(buildEarnedQuantityRequest(current, configurations, 3, ['configuration-2'], [1], false)).toBeNull();
+    expect(buildEarnedQuantityRequest(billing({ commercial }), configurations, 3, [], [], false)).toEqual({ target_quantity: 3 });
+    expect(buildEarnedQuantityRequest(billing({ commercial: { ...commercial, earned_retirement_target_quantity: 1 } }), configurations, 3, [], [], false)).toBeNull();
   });
 
-  test('classifies plain trial without history and leaves unavailable or malformed active-paid evidence unknown', () => {
-    expect(classifyCurrentQuantityPeriod(billing({ status: 'trial' }), undefined)).toBe('trial');
-    expect(classifyCurrentQuantityPeriod(billing(), undefined, Date.parse('2026-09-15T00:00:00Z'))).toBe('unknown');
-    expect(classifyCurrentQuantityPeriod(billing(), [payment({ target_period_start: 'invalid' })], Date.parse('2026-09-15T00:00:00Z'))).toBe('unknown');
-    expect(classifyCurrentQuantityPeriod(billing({ quantity_period_end: 'invalid' }), [], Date.parse('2026-09-15T00:00:00Z'))).toBe('unknown');
+  test('earned reduction requires exact distinct logical IDs and cancels with the current quantity', () => {
+    const current = billing({ commercial });
+    expect(buildEarnedRetirementRequest(current, configurations, 1, ['configuration-2']))
+      .toEqual({ target_quantity: 1, configuration_ids: ['configuration-2'] });
+    expect(buildEarnedRetirementRequest(current, configurations, 1, ['configuration-2', 'configuration-2'])).toBeNull();
+    expect(buildEarnedRetirementRequest(current, configurations, 2, []))
+      .toEqual({ target_quantity: 2, configuration_ids: [] });
   });
 
   test('builds same, higher-later, and higher-now renewals', () => {

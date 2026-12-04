@@ -1,3 +1,4 @@
+import { PersonalMailCounts } from '../../components/PersonalMailCounts';
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import type { AdminUserMetadataUpdateResponse, AdminUserSummary, ConfigurationSummary, ConfigurationVariantSummary, GrantProtocolLimitSummary, GrantSummary, ProfileSummary } from '@wg-paid/api';
@@ -227,6 +228,7 @@ function ReferralPolicyEditor({ disabled, user, onError, onUpdated }: ReferralPo
 interface UserCardProps {
   deletingActive: boolean;
   limitPending: Set<string>;
+  showMailEvidence?: boolean;
   retirementGrants: Set<string>;
   user: AdminUserSummary;
   onDelete: () => void;
@@ -243,7 +245,7 @@ interface UserCardProps {
   onRefreshDeleting: () => void;
 }
 
-export function UserCard({ deletingActive, limitPending, retirementGrants, user, onDelete, onLimitRequest, onMetadataUpdated, onReferralPolicyError, onReferralPolicyUpdated, onRequestError, onRefreshDeleting }: UserCardProps) {
+export function UserCard({ deletingActive, limitPending, showMailEvidence = true, retirementGrants, user, onDelete, onLimitRequest, onMetadataUpdated, onReferralPolicyError, onReferralPolicyUpdated, onRequestError, onRefreshDeleting }: UserCardProps) {
   const deleting = Boolean(user.deletion_requested_at) || deletingActive;
   const configurationCount = user.grants.reduce((total, grant) => total + grant.configuration_count, 0);
   const configurationLimit = user.grants.reduce((total, grant) => total + grant.configuration_limit, 0);
@@ -282,6 +284,9 @@ export function UserCard({ deletingActive, limitPending, retirementGrants, user,
           <AdminNoteEditor user={user} onError={onRequestError} onUpdated={onMetadataUpdated} />
           <ReferralPolicyEditor disabled={deleting} user={user} onError={onReferralPolicyError} onUpdated={onReferralPolicyUpdated} />
 
+          {showMailEvidence && user.personal_mail_counts ? <section>
+            <h3>Personal mail</h3><PersonalMailCounts counts={user.personal_mail_counts} />
+          </section> : null}
           <div className={styles.grantList}>
             {user.grants.length ? user.grants.map((grant) => {
               const configurations = configurationsForGrant(user, grant.id);

@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
-import { assertPinnedOpenApi, parseJsonForCanonicalization } from './openapi-contract.mjs';
+import { assertPinnedOpenApi, expectedRawSha256, parseJsonForCanonicalization } from './openapi-contract.mjs';
 
 await verifyBilling();
 
@@ -34,6 +34,7 @@ try {
 try {
   const verified = assertPinnedOpenApi(document);
   const rawSha256 = createHash('sha256').update(bytes).digest('hex');
+  if (rawSha256 !== expectedRawSha256) throw Error('Pinned OpenAPI raw hash mismatch');
   console.info(`Verified pinned OpenAPI: canonical SHA-256 ${verified.canonicalSha256}; raw SHA-256 ${rawSha256}`);
 } catch (error) {
   console.error(error.message);

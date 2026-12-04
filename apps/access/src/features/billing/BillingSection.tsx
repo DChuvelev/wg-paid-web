@@ -11,8 +11,10 @@ import {
   updateBillingPendingRetirements
 } from '../../lib/accessApi';
 import { accountKey, billingPaymentKey, billingPaymentsKey, configurationsKey } from '../account/queryKeys';
+import { CommercialBillingSummary } from './CommercialBillingSummary';
+import { EarnedQuantityControls } from './EarnedQuantityControls';
 import { BillingControls } from './BillingControls';
-import { availableBillingActions, billingProjectionIsCoherent, classifyCurrentQuantityPeriod, selectBillingConfigurations } from './billingIntent';
+import { availableBillingActions, billingProjectionIsCoherent, classifyCurrentQuantityPeriod, selectBillingConfigurations, settlementBlocked } from './billingIntent';
 import { PendingPaymentCard } from './PendingPaymentCard';
 import { clearPaymentAttemptForUser, readPaymentAttemptForUser, type PaymentAttempt, writePaymentAttempt } from './paymentAttempt';
 import { isPendingPayment, paymentPollingInterval, paymentPollWindowMs, pendingPaymentAllowsRetirementReselection, resolvePendingPayments } from './paymentState';
@@ -25,6 +27,8 @@ interface Props {
   account: AccountMeResponse;
   configurations: Array<ConfigurationSummary>;
   onUnauthorized: (error: unknown) => void;
+  onEarnedAccepted: (ids: string[]) => Promise<void>;
+  onChanged: () => Promise<void>;
 }
 type RefreshState = 'idle' | 'checking' | 'unchanged' | 'changed' | 'error';
 
@@ -38,9 +42,11 @@ function paymentSnapshot(payments: Array<BillingPaymentSummary> | undefined, ite
   return `${list}#${item ? `${item.payment_id}:${item.status}:${item.updated_at}` : ''}`;
 }
 
-export function BillingSection({ account, configurations, onUnauthorized }: Props) {
+export function BillingSection({ account, configurations, onUnauthorized, onEarnedAccepted, onChanged }: Props) {
   const { locale, t } = useLocale();
   const queryClient = useQueryClient();
+  const [earnedBusy, setEarnedBusy] = useState(false);
+  const blocked = account.billing ? settlementBlocked(account.billing) : false;
   const singleFlight = useRef(false);
   const recovered = useRef(false);
   const initialAttempt = useMemo(() => readPaymentAttemptForUser(account.user_id), [account.user_id]);
@@ -137,7 +143,7 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
   });
 
   const submit = (request?: BillingPaymentCreateRequest, existing?: PaymentAttempt) => {
-    if (singleFlight.current || create.isPending || definiteCreateFailure) return;
+    if (blocked || earnedBusy || singleFlight.current || create.isPending || definiteCreateFailure) return;
     const sameUncertainAttempt = Boolean(existing && !existing.payment_id && existing.state === 'active');
     if (pendingResolution.kind !== 'none' || paymentId) { setMessage(t('paymentAlreadyPending')); return; }
     if (!sameUncertainAttempt && !history.isSuccess) return;
@@ -224,24 +230,25 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
   const billing = account.billing;
   const billingConfigurations = billing ? selectBillingConfigurations(billing, configurations) : [];
   const coherent = Boolean(billing && billingProjectionIsCoherent(billing, billingConfigurations));
-  const currentPeriodPresentation = billing ? classifyCurrentQuantityPeriod(billing, history.isSuccess ? history.data : undefined) : 'unknown';
+  const currentPeriodPresentation = billing ? classifyCurrentQuantityPeriod(billing) : 'unknown';
   const helpResolved = coherent && history.isSuccess && !payment.isFetching && !payment.isError;
   const helpBusy = create.isPending || retirementMutation.isPending || refreshState === 'checking' || editingRetirements
     || Boolean(attempt?.state === 'active' && !paymentId) || pendingResolution.kind === 'ambiguous' || Boolean(paymentId && payment.isPending);
-  const now = Date.now();
-  const quantityStart = Date.parse(billing?.quantity_period_start ?? '');
-  const quantityEnd = Date.parse(billing?.quantity_period_end ?? '');
-  const genuineTrial = helpResolved && currentPeriodPresentation === 'trial' && Number.isFinite(quantityStart) && Number.isFinite(quantityEnd) && quantityStart <= now && now < quantityEnd;
-  const paidEnd = Date.parse(billing?.current_period_end ?? '');
-  const genuinePaid = helpResolved && currentPeriodPresentation === 'paid' && Number.isFinite(paidEnd) && paidEnd > now;
+  const coverage = billing?.commercial?.coverage_state;
+  const serviceDate = billing?.commercial?.service_through;
+  const hasServiceDate = !!serviceDate && Number.isFinite(Date.parse(serviceDate));
+  const serviceActive = coverage === 'trial' || coverage === 'covered';
+  const genuineTrial = coherent && serviceActive && currentPeriodPresentation === 'trial' && hasServiceDate;
+  const genuinePaid = coherent && serviceActive && currentPeriodPresentation === 'paid' && hasServiceDate;
+  const genuineEarned = coherent && serviceActive && currentPeriodPresentation === 'earned' && hasServiceDate;
   const helpNextPaid = helpResolved && billing?.pending_slot_quantity !== null && billing?.pending_period_start !== null
     && billing?.pending_period_end !== null && billing?.pending_monthly_amount_kopeks !== null;
-  const helpBodies: TranslationKey[] = [genuineTrial ? 'helpTrialState' : genuinePaid ? 'helpPaidState' : 'helpUnknownState'];
+  const helpBodies: TranslationKey[] = [genuineTrial && serviceDate === billing?.quantity_period_end ? 'helpTrialState' : genuineTrial ? 'helpTrialCoveredState' : genuinePaid || genuineEarned ? 'helpCoveredState' : 'helpUnknownState'];
   if (helpNextPaid) helpBodies.push('helpNextPaidState');
   if (helpResolved && billing && pendingResolution.kind === 'none' && !paymentId && availableBillingActions(billing).length > 0
     && billing.max_slot_quantity > (billing.pending_slot_quantity ?? billing.slot_quantity)) helpBodies.push('helpMoreDevices');
   const currentHelpAnchor = useHelpAnchor('billing', { bodyKeys: helpBodies, values: {
-    endDate: genuineTrial ? formatDate(billing!.quantity_period_end) : genuinePaid ? formatDate(billing!.current_period_end) : '',
+    endDate: genuineTrial || genuinePaid || genuineEarned ? formatDate(serviceDate!) : '',
     quantity: genuineTrial ? deviceQuantityForAccess(billing?.slot_quantity ?? 0, locale) : configurationQuantity(billing?.slot_quantity ?? 0, locale), nextQuantity: configurationQuantity(billing?.pending_slot_quantity ?? 0, locale)
   } });
   const nextHelpAnchor = useHelpAnchor('billingNextPeriod');
@@ -250,9 +257,8 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
     succeededPayments: history.data?.filter((item) => item.status === 'succeeded' && item.succeeded_at !== null).length ?? 0 });
   useHelpBlocker(helpBusy || history.isPending);
   if (!billing) return <section {...currentHelpAnchor} className={styles.section}><h2>{t('billing')}</h2><p>{t('billingUnavailable')}</p></section>;
-  const statusKey = `billingStatus_${billing.status}` as const;
-  const retryUncertain = Boolean(attempt?.state === 'active' && !attempt.payment_id && pendingResolution.kind === 'none' && !paymentId);
-  const controlsAvailable = history.isSuccess && pendingResolution.kind === 'none' && !paymentId;
+  const retryUncertain = !blocked && Boolean(attempt?.state === 'active' && !attempt.payment_id && pendingResolution.kind === 'none' && !paymentId);
+  const controlsAvailable = !blocked && history.isSuccess && pendingResolution.kind === 'none' && !paymentId;
   const refreshMessage = refreshState === 'checking' ? t('refreshChecking')
     : refreshState === 'unchanged' ? t('refreshChecked')
       : refreshState === 'changed' ? t('refreshChanged')
@@ -282,30 +288,7 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
       <h2 id="billing-title">{t('billing')}</h2>
       <div {...currentHelpAnchor}>
       <div className={styles.projectionGrid}>
-        <article className={styles.card}>
-          {currentPeriodPresentation === 'trial' ? (
-            <>
-              <h3>{t('billingCurrentTrialTitle')}</h3>
-              <strong>{configurationQuantity(billing.slot_quantity, locale)}</strong>
-              <p>{t('billingTrialEnds', { date: formatDate(billing.quantity_period_end) })}</p>
-            </>
-          ) : billing.status === 'active_paid' && currentPeriodPresentation === 'unknown' ? (
-            <>
-              <h3>{t('billingCurrentTitle')}</h3>
-              <strong>{configurationQuantity(billing.slot_quantity, locale)}</strong>
-              <p>{t('billingCurrentQuantityUntil', { date: formatDate(billing.quantity_period_end) })}</p>
-            </>
-          ) : (
-            <>
-              <h3>{t('billingCurrentTitle')}</h3>
-              <strong>{t(statusKey)}</strong>
-              <p>{t('billingTerms', { amount: money(billing.monthly_amount_kopeks, billing.currency), configurations: configurationQuantity(billing.slot_quantity, locale) })}</p>
-              <p>{t('billingCurrentQuantityPeriod', { start: formatDate(billing.quantity_period_start), end: formatDate(billing.quantity_period_end) })}</p>
-              <p>{t('billingPaidThrough', { date: formatDateTime(billing.current_period_end) })}</p>
-              {billing.status === 'past_due' ? <p className={styles.warning}>{t('pastDueUnavailable')}</p> : null}
-            </>
-          )}
-        </article>
+        <CommercialBillingSummary billing={billing} />
         {pendingExists ? (
           <article {...nextHelpAnchor} className={styles.card}>
             <h3>{t('billingNextTitle')}</h3>
@@ -321,7 +304,7 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
                 {retirementPolicy === 'safe' ? <p className={styles.notice}>{t('paymentRetirementSafe')}</p> : null}
                 {retirementPolicy === 'blocked' ? <p className={styles.warning}>{t('paymentRetirementBlocked')}</p> : null}
                 {retirementPolicy === 'unknown' ? <p className={styles.warning}>{t('paymentRetirementUnknown')}</p> : null}
-                <button className={styles.refresh} type="button" disabled={!retirementEditingAllowed} onClick={() => { if (!retirementEditingAllowed) return; setRetirementIds(billing.retirement_configuration_ids); setEditingRetirements(true); setRetirementMessage(''); }}>{t('billingEditRetirements')}</button>
+                <button className={styles.refresh} type="button" disabled={!retirementEditingAllowed || earnedBusy} onClick={() => { if (!retirementEditingAllowed) return; setRetirementIds(billing.retirement_configuration_ids); setEditingRetirements(true); setRetirementMessage(''); }}>{t('billingEditRetirements')}</button>
               </div>
             ) : null}
           </article>
@@ -333,18 +316,22 @@ export function BillingSection({ account, configurations, onUnauthorized }: Prop
         <BillingControls
           billing={billing}
           configurations={billingConfigurations}
-          disabled={create.isPending || singleFlight.current || Boolean(attempt)}
+          disabled={earnedBusy || create.isPending || singleFlight.current || Boolean(attempt)}
           onSubmit={(body) => submit(body)}
         />
       ) : null}
-      {retryUncertain ? <button className={styles.primaryAction} type="button" disabled={create.isPending || singleFlight.current} onClick={() => submit(undefined, attempt!)}>{t('paymentRetryButton')}</button> : null}
+      {coherent ? <EarnedQuantityControls key={`${account.user_id}:${billing.access_grant_id}`}
+        userId={account.user_id} billing={billing} configurations={billingConfigurations}
+        disabled={create.isPending || Boolean(attempt) || retirementMutation.isPending || editingRetirements}
+        onChanged={onChanged} onAccepted={onEarnedAccepted} onUnauthorized={onUnauthorized} onBusy={setEarnedBusy} /> : null}
+      {retryUncertain ? <button className={styles.primaryAction} type="button" disabled={earnedBusy || create.isPending || singleFlight.current} onClick={() => submit(undefined, attempt!)}>{t('paymentRetryButton')}</button> : null}
       {history.isPending && !retryUncertain ? <p>{t('paymentHistoryLoading')}</p> : null}
       {history.isError && !retryUncertain ? <p className={styles.warning}>{t('paymentHistoryUnavailable')}</p> : null}
       {showPendingPayment ? (
         <PendingPaymentCard
           ambiguous={pendingResolution.kind === 'ambiguous'}
           checking={refreshState === 'checking' || payment.isFetching}
-          confirmationUrl={authoritativeConfirmationUrl}
+          confirmationUrl={blocked ? null : authoritativeConfirmationUrl}
           payment={pendingDisplayPayment}
           onCheck={() => void refresh()}
         />

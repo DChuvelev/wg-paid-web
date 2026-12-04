@@ -8,11 +8,31 @@ export type ClientOptions = {
  * AccountDetailResponse
  */
 export type AccountDetailResponse = {
+    account: BillingAccountRow;
     /**
      * As Of Utc
      */
     as_of_utc: string;
-    account: BillingAccountRow;
+    /**
+     * Personal Mail
+     */
+    personal_mail?: Array<PersonalMailEvidence>;
+    /**
+     * Personal Mail Truncated
+     */
+    personal_mail_truncated?: boolean;
+    /**
+     * Referral Audit
+     */
+    referral_audit?: Array<ReferralAuditRow>;
+    /**
+     * Referral Audit Truncated
+     */
+    referral_audit_truncated?: boolean;
+    /**
+     * Reminder Delivery Read Tracking
+     */
+    reminder_delivery_read_tracking: boolean;
     /**
      * Timeline
      */
@@ -21,10 +41,6 @@ export type AccountDetailResponse = {
      * Timeline Truncated
      */
     timeline_truncated: boolean;
-    /**
-     * Reminder Delivery Read Tracking
-     */
-    reminder_delivery_read_tracking: boolean;
 };
 
 /**
@@ -36,13 +52,9 @@ export type AccountsResponse = {
      */
     as_of_utc: string;
     /**
-     * Scope
+     * Has More
      */
-    scope: 'commercial' | 'review' | 'all';
-    /**
-     * Total
-     */
-    total: number;
+    has_more: boolean;
     /**
      * Limit
      */
@@ -52,13 +64,17 @@ export type AccountsResponse = {
      */
     offset: number;
     /**
-     * Has More
-     */
-    has_more: boolean;
-    /**
      * Rows
      */
     rows: Array<BillingAccountRow>;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Total
+     */
+    total: number;
 };
 
 /**
@@ -66,85 +82,91 @@ export type AccountsResponse = {
  */
 export type BillingAccountRow = {
     /**
+     * Access Grant Status
+     */
+    access_grant_status: string | null;
+    /**
      * Billing Account Id
      */
     billing_account_id: string;
-    /**
-     * User Id
-     */
-    user_id: string;
-    /**
-     * Email
-     */
-    email: string | null;
-    /**
-     * Display Name
-     */
-    display_name: string | null;
-    /**
-     * Registered At Utc
-     */
-    registered_at_utc: string | null;
-    /**
-     * Category
-     */
-    category: 'commercial' | 'review';
-    /**
-     * Status
-     */
-    status: string;
     /**
      * Billing Mode
      */
     billing_mode: string;
     /**
-     * Access Grant Status
+     * Category
      */
-    access_grant_status: string | null;
-    /**
-     * Slot Quantity
-     */
-    slot_quantity: number;
-    /**
-     * Pending Slot Quantity
-     */
-    pending_slot_quantity: number | null;
-    /**
-     * Current Period Start Utc
-     */
-    current_period_start_utc: string;
+    category: 'commercial' | 'review';
+    commercial?: CommercialView | null;
     /**
      * Current Period End Utc
      */
     current_period_end_utc: string;
     /**
-     * Quantity Period End Utc
+     * Current Period Reminder Sent At Utc
      */
-    quantity_period_end_utc: string;
+    current_period_reminder_sent_at_utc: string | null;
     /**
-     * Last Succeeded Payment At Utc
+     * Current Period Start Utc
      */
-    last_succeeded_payment_at_utc: string | null;
+    current_period_start_utc: string;
     /**
-     * Last Succeeded Payment Amount Kopeks
+     * Display Name
      */
-    last_succeeded_payment_amount_kopeks: number | null;
+    display_name: string | null;
+    /**
+     * Due Within 3 Days
+     */
+    due_within_3_days: boolean;
+    /**
+     * Email
+     */
+    email: string | null;
     /**
      * Last Reminder Sent At Utc
      */
     last_reminder_sent_at_utc: string | null;
     /**
-     * Current Period Reminder Sent At Utc
+     * Last Succeeded Payment Amount Kopeks
      */
-    current_period_reminder_sent_at_utc: string | null;
+    last_succeeded_payment_amount_kopeks: number | null;
+    /**
+     * Last Succeeded Payment At Utc
+     */
+    last_succeeded_payment_at_utc: string | null;
+    /**
+     * Pending Slot Quantity
+     */
+    pending_slot_quantity: number | null;
+    /**
+     * Personal Mail Counts
+     */
+    personal_mail_counts?: Array<PersonalMailStateCount>;
+    /**
+     * Quantity Period End Utc
+     */
+    quantity_period_end_utc: string;
+    /**
+     * Registered At Utc
+     */
+    registered_at_utc: string | null;
     /**
      * Reminder Evidence Truncated
      */
     reminder_evidence_truncated: boolean;
+    settlement?: SettlementView | null;
     /**
-     * Due Within 3 Days
+     * Slot Quantity
      */
-    due_within_3_days: boolean;
+    slot_quantity: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * User Id
+     */
+    user_id: string;
 };
 
 /**
@@ -152,69 +174,173 @@ export type BillingAccountRow = {
  */
 export type BillingPaymentRow = {
     /**
-     * Payment Id
+     * Amount Kopeks
      */
-    payment_id: string;
+    amount_kopeks: number;
     /**
      * Billing Account Id
      */
     billing_account_id: string | null;
     /**
-     * User Id
-     */
-    user_id: string | null;
-    /**
-     * Email
-     */
-    email: string | null;
-    /**
      * Category
      */
     category: 'commercial' | 'review' | 'unattributed';
-    /**
-     * Kind
-     */
-    kind: string;
-    /**
-     * Status
-     */
-    status: string;
-    /**
-     * Provider Status
-     */
-    provider_status: string | null;
-    /**
-     * Amount Kopeks
-     */
-    amount_kopeks: number;
-    /**
-     * Currency
-     */
-    currency: string;
-    /**
-     * Quantity Before
-     */
-    quantity_before: number;
-    /**
-     * Quantity After
-     */
-    quantity_after: number;
     /**
      * Created At Utc
      */
     created_at_utc: string;
     /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Email
+     */
+    email: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Payment Id
+     */
+    payment_id: string;
+    /**
+     * Provider Status
+     */
+    provider_status: string | null;
+    /**
+     * Quantity After
+     */
+    quantity_after: number;
+    /**
+     * Quantity Before
+     */
+    quantity_before: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
      * Succeeded At Utc
      */
     succeeded_at_utc: string | null;
+    /**
+     * Target Period End Utc
+     */
+    target_period_end_utc: string | null;
     /**
      * Target Period Start Utc
      */
     target_period_start_utc: string | null;
     /**
-     * Target Period End Utc
+     * User Id
      */
-    target_period_end_utc: string | null;
+    user_id: string | null;
+};
+
+/**
+ * CommercialView
+ */
+export type CommercialView = {
+    /**
+     * Available Months
+     */
+    available_months: number;
+    /**
+     * Can Add Earned Devices Now
+     */
+    can_add_earned_devices_now: boolean;
+    /**
+     * Can Edit Earned Retirements
+     */
+    can_edit_earned_retirements: boolean;
+    /**
+     * Consumed Months Total
+     */
+    consumed_months_total: number;
+    /**
+     * Coverage State
+     */
+    coverage_state: string;
+    /**
+     * Current Period Source
+     */
+    current_period_source: 'paid' | 'earned' | 'trial' | null;
+    /**
+     * Direct Registrations
+     */
+    direct_registrations: number;
+    /**
+     * Earned Months Total
+     */
+    earned_months_total: number;
+    /**
+     * Earned Retirement Configuration Ids
+     */
+    earned_retirement_configuration_ids: Array<string>;
+    /**
+     * Earned Retirement Effective At
+     */
+    earned_retirement_effective_at: string | null;
+    /**
+     * Earned Retirement Target Quantity
+     */
+    earned_retirement_target_quantity: number | null;
+    /**
+     * Next Payment Due At
+     */
+    next_payment_due_at: string | null;
+    /**
+     * Paid Reactivation Required
+     */
+    paid_reactivation_required: boolean;
+    /**
+     * Paid Through
+     */
+    paid_through: string | null;
+    /**
+     * Program Active
+     */
+    program_active: boolean;
+    /**
+     * Program Registrations
+     */
+    program_registrations: number;
+    /**
+     * Service Through
+     */
+    service_through: string | null;
+    /**
+     * Settlement Blocked
+     */
+    settlement_blocked: boolean;
+};
+
+/**
+ * FirstPaymentWeek
+ */
+export type FirstPaymentWeek = {
+    /**
+     * Complete
+     */
+    complete: boolean;
+    /**
+     * End Utc
+     */
+    end_utc: string;
+    /**
+     * First Full Paid Accounts
+     */
+    first_full_paid_accounts: number;
+    /**
+     * Phase
+     */
+    phase: 'before' | 'after' | 'mixed';
+    /**
+     * Start Utc
+     */
+    start_utc: string;
 };
 
 /**
@@ -237,22 +363,6 @@ export type LookbackDays = 30 | 90 | 365;
  */
 export type Overview = {
     /**
-     * As Of Utc
-     */
-    as_of_utc: string;
-    /**
-     * Period Start Utc
-     */
-    period_start_utc: string;
-    /**
-     * Period End Utc
-     */
-    period_end_utc: string;
-    /**
-     * Scope
-     */
-    scope: 'commercial' | 'review' | 'all';
-    /**
      * Accounts By Status
      */
     accounts_by_status: {
@@ -263,9 +373,58 @@ export type Overview = {
      */
     active_paid_due_within_3_days: number;
     /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Canceled Count
+     */
+    canceled_count: number;
+    /**
+     * Commercial Active Period Sources
+     */
+    commercial_active_period_sources?: {
+        [key: string]: number;
+    };
+    /**
+     * Created Count
+     */
+    created_count: number;
+    /**
      * Ever Paid Accounts
      */
     ever_paid_accounts: number;
+    /**
+     * Money Note
+     */
+    money_note?: string;
+    /**
+     * Pending Count
+     */
+    pending_count: number;
+    /**
+     * Period End Utc
+     */
+    period_end_utc: string;
+    /**
+     * Period Start Utc
+     */
+    period_start_utc: string;
+    referral_analytics?: ReferralAnalytics | null;
+    /**
+     * Reminder Sent Count
+     */
+    reminder_sent_count: number;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Settlement By Severity
+     */
+    settlement_by_severity?: {
+        [key: string]: number;
+    };
     /**
      * Succeeded Count
      */
@@ -275,18 +434,6 @@ export type Overview = {
      */
     succeeded_gross_kopeks: number;
     /**
-     * Created Count
-     */
-    created_count: number;
-    /**
-     * Pending Count
-     */
-    pending_count: number;
-    /**
-     * Canceled Count
-     */
-    canceled_count: number;
-    /**
      * Unattributed Succeeded Count
      */
     unattributed_succeeded_count: number | null;
@@ -294,14 +441,6 @@ export type Overview = {
      * Unattributed Succeeded Kopeks
      */
     unattributed_succeeded_kopeks: number | null;
-    /**
-     * Reminder Sent Count
-     */
-    reminder_sent_count: number;
-    /**
-     * Money Note
-     */
-    money_note?: string;
 };
 
 /**
@@ -313,21 +452,13 @@ export type PaymentsResponse = {
      */
     as_of_utc: string;
     /**
-     * Scope
-     */
-    scope: 'commercial' | 'review' | 'all';
-    /**
      * Days
      */
     days: number;
     /**
-     * Status
+     * Has More
      */
-    status: 'all' | 'created' | 'pending' | 'succeeded' | 'canceled';
-    /**
-     * Total
-     */
-    total: number;
+    has_more: boolean;
     /**
      * Limit
      */
@@ -337,13 +468,211 @@ export type PaymentsResponse = {
      */
     offset: number;
     /**
-     * Has More
-     */
-    has_more: boolean;
-    /**
      * Rows
      */
     rows: Array<BillingPaymentRow>;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Status
+     */
+    status: 'all' | 'created' | 'pending' | 'succeeded' | 'canceled';
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
+ * PersonalMailEvidence
+ */
+export type PersonalMailEvidence = {
+    /**
+     * Attempt Count
+     */
+    attempt_count: number;
+    /**
+     * Boundary At
+     */
+    boundary_at?: string | null;
+    /**
+     * Claimed At
+     */
+    claimed_at: string | null;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Error Code
+     */
+    error_code: string | null;
+    /**
+     * Grant Id
+     */
+    grant_id?: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * State
+     */
+    state: string;
+};
+
+/**
+ * PersonalMailStateCount
+ */
+export type PersonalMailStateCount = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * State
+     */
+    state: string;
+};
+
+/**
+ * ReferralAnalytics
+ */
+export type ReferralAnalytics = {
+    /**
+     * Activated At
+     */
+    activated_at: string | null;
+    /**
+     * Available Months
+     */
+    available_months: number;
+    /**
+     * Awards Enabled
+     */
+    awards_enabled: boolean;
+    /**
+     * Consumed Months
+     */
+    consumed_months: number;
+    /**
+     * Earned Months
+     */
+    earned_months: number;
+    /**
+     * First Payment Weeks
+     */
+    first_payment_weeks: Array<FirstPaymentWeek>;
+    /**
+     * Qualified Conversion
+     */
+    qualified_conversion: number | null;
+    /**
+     * Qualified First Payments
+     */
+    qualified_first_payments: number;
+    /**
+     * Registered
+     */
+    registered: number;
+    /**
+     * Unclassified Payment Accounts
+     */
+    unclassified_payment_accounts: number;
+};
+
+/**
+ * ReferralAuditRow
+ */
+export type ReferralAuditRow = {
+    /**
+     * Consumed At
+     */
+    consumed_at: string | null;
+    /**
+     * Earned At
+     */
+    earned_at: string | null;
+    /**
+     * Grant Id
+     */
+    grant_id: string | null;
+    /**
+     * Invite Id
+     */
+    invite_id: string;
+    /**
+     * Invitee Account Id
+     */
+    invitee_account_id: string | null;
+    /**
+     * Invitee Display Name
+     */
+    invitee_display_name?: string | null;
+    /**
+     * Invitee User Id
+     */
+    invitee_user_id: string | null;
+    /**
+     * Issued At
+     */
+    issued_at: string;
+    /**
+     * Period End
+     */
+    period_end: string | null;
+    /**
+     * Period Start
+     */
+    period_start: string | null;
+    /**
+     * Qualifying Payment Id
+     */
+    qualifying_payment_id: string | null;
+    /**
+     * Registered At
+     */
+    registered_at: string | null;
+};
+
+/**
+ * SettlementView
+ */
+export type SettlementView = {
+    /**
+     * Boundary Age Seconds
+     */
+    boundary_age_seconds: number;
+    /**
+     * Boundary At
+     */
+    boundary_at: string;
+    /**
+     * Boundary Due
+     */
+    boundary_due: boolean;
+    /**
+     * Severity
+     */
+    severity: 'info' | 'warning' | 'critical';
+    /**
+     * Unbound Count
+     */
+    unbound_count: number;
+    /**
+     * Unresolved Count
+     */
+    unresolved_count: number;
 };
 
 /**
@@ -351,9 +680,9 @@ export type PaymentsResponse = {
  */
 export type TimelineEvent = {
     /**
-     * Type
+     * Amount Kopeks
      */
-    type: string;
+    amount_kopeks?: number | null;
     /**
      * At Utc
      */
@@ -363,17 +692,13 @@ export type TimelineEvent = {
      */
     evidence_source: 'billing_payments' | 'audit_events';
     /**
-     * Payment Id
-     */
-    payment_id?: string | null;
-    /**
-     * Amount Kopeks
-     */
-    amount_kopeks?: number | null;
-    /**
      * Kind
      */
     kind?: string | null;
+    /**
+     * Payment Id
+     */
+    payment_id?: string | null;
     /**
      * Period End Utc
      */
@@ -382,12 +707,26 @@ export type TimelineEvent = {
      * Target Period End Utc
      */
     target_period_end_utc?: string | null;
+    /**
+     * Type
+     */
+    type: string;
 };
 
 /**
  * ValidationError
  */
 export type ValidationError = {
+    /**
+     * Context
+     */
+    ctx?: {
+        [key: string]: unknown;
+    };
+    /**
+     * Input
+     */
+    input?: unknown;
     /**
      * Location
      */
@@ -400,16 +739,6 @@ export type ValidationError = {
      * Error Type
      */
     type: string;
-    /**
-     * Input
-     */
-    input?: unknown;
-    /**
-     * Context
-     */
-    ctx?: {
-        [key: string]: unknown;
-    };
 };
 
 export type AccountsV2AdminBillingAccountsGetData = {

@@ -411,6 +411,7 @@ export function UsersPanel({ onSessionExpired }: UsersPanelProps) {
             deletingActive={deletions.has(user.user_id) || pendingDeletes.has(user.user_id)}
             key={user.user_id}
             limitPending={pendingLimits}
+            showMailEvidence={!(usersQuery.error instanceof AdminApiError && (usersQuery.error.status === 401 || usersQuery.error.status === 403))}
             retirementGrants={retirementGrantsByUser.get(user.user_id) ?? new Set()}
             user={user}
             onMetadataUpdated={updateCachedMetadata}

@@ -1,17 +1,14 @@
 # Pinned FastAPI contract
 
-The B4 owner-provided VM121 export (2026-10-10 21:06:56) is the authoritative input. Its extraction provenance is pinned in `B4.provenance.txt`. Do not download a live contract during ordinary builds or hand-write schema contents.
+The owner-provided L5 R02 export is the current pinned input. It accompanies VM121 source
+`c53b7934575a518e0cc776719e237679b0e3ed23`, tree
+`d04d4b0f95b01735543a6a55379d08141c22d8fc`, schema `0027_personal_mail_kinds`.
 
-- OpenAPI: `3.1.0`
-- paths: `76`
-- operations: `85`
-- schemas: `107`
-- raw SHA-256: `80ede76aa87ef98a807057903bb74ac2a8037111ec21395675dffa5e953901b5`
-- canonical SHA-256: `be78d17b979a7d99478c2af2ed6c2af82b934370a7b5f14453c3f26923829301`
+- OpenAPI 3.1.0, 92 paths, 102 operations, 133 schemas
+- Raw SHA-256 `f57f6528cd579fdbfc5cb20cff565a4bfa308054317071b4c1c49ce62af1a457`
+- Canonical SHA-256 `619d37c352e7a060cbe5196f55f795c682f86570e360d62d969d849b885f82d6`
 
-B4 adds read-only Admin monitoring summary, events and capacity schemas/endpoints. The complete export also adds support-message schemas/endpoint; no new Support UI is wired in this release. All existing paths and schemas are semantically identical to the prior pin (object key order differs). Existing account, billing, referral, campaign, review, authentication, and configuration semantics remain unchanged.
-
-The guard recursively sorts object keys, preserves array order and JSON number types, serializes compact UTF-8 JSON, and checks the canonical hash, version, paths, operations, and schemas. The contract test also verifies the raw export hash.
+`B4.provenance.txt` records the prior pin.
 
 After a deliberate verified import, run `npm run generate:api`. This command fails closed on a pin mismatch and uses the installed `@hey-api/openapi-ts` with `openapi-ts.config.ts` to generate types, Fetch client infrastructure, and SDK bindings in `packages/api/src/generated`. Never edit generated files manually.
 
@@ -23,7 +20,7 @@ VM121 commit `e5fccb9c809bf20c94e505ce08ae07d5eb8dc31b`.
 It contains seven paths/eight operations and six schemas (OpenAPI 3.1.0).
 Raw SHA-256: `41024f4eafc734285629f7c4fb8e192df043f431d917500d9861aeeaad74163f`.
 The generator verifies this hash and generates an isolated supplement in
-`packages/api/src/generated-broadcasts`; the accepted B4 pin stays unchanged.
+`packages/api/src/generated-broadcasts`; the supplement remains separately pinned.
 Only broadcast SDK functions and domain types are re-exported from the API package.
 
 The matching VM121 source was inspected read-only from the provided
@@ -37,12 +34,8 @@ The OpenAPI input's structural 220-character subject limit remains unchanged.
 and pending/in_flight/smtp_accepted/uncertain/skipped recipient counters.
 Unknown states remain visible with their original names and have no action buttons.
 
-## Billing R01B
+## Admin Billing
 
-`VM121.billing-r01a.source.json` preserves the owner-provided installed R01A
-export bytes (90 paths / 100 operations / 120 schemas). No live API is used.
-`billing.json` is the deterministic GET-only projection verified by
-`scripts/billing-contract.mjs`: four paths, four operations, ten transitively
-referenced schemas. Generation fails closed on source/projection mismatch.
-The Billing SDK is exposed only through `@wg-paid/api/billing`.
-B4, Broadcasts and the ZIP-aware Diagnostics transport remain unchanged.
+The generator verifies the deterministic four-GET, 17-schema `billing.json` projection
+of the L5 input. Applications use `@wg-paid/api/billing`.
+`VM121.billing-r01a.source.json` and `Billing-R01A.provenance.txt` preserve the historical import.

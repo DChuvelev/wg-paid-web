@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('80ede76aa87ef98a807057903bb74ac2a8037111ec21395675dffa5e953901b5');
-    expect(Object.keys(document.paths)).toHaveLength(76);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 76, operations: 85, schemas: 107 });
+      .toBe('f57f6528cd579fdbfc5cb20cff565a4bfa308054317071b4c1c49ce62af1a457');
+    expect(Object.keys(document.paths)).toHaveLength(92);
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 92, operations: 102, schemas: 133 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -253,7 +253,8 @@ describe('OpenAPI canonical fingerprint guard', () => {
 
     expect(Object.keys(schemas.AdminRuntimeConnectionsResponse.properties).sort()).toEqual([
       'generated_at', 'received_at', 'snapshot_age_seconds', 'stale', 'sample_interval_seconds',
-      'unmatched_runtime_rows_count', 'rows'
+      'unmatched_runtime_rows_count', 'rows', 'selectors', 'selector_catalog_generated_at',
+      'selector_source_generation', 'selector_catalog_stale'
     ].sort());
     expect(schemas.AdminRuntimeConnectionsResponse.required).toEqual([
       'generated_at', 'received_at', 'snapshot_age_seconds', 'stale', 'sample_interval_seconds',
@@ -308,4 +309,18 @@ describe('OpenAPI canonical fingerprint guard', () => {
     ]);
     expect(query.find((parameter) => parameter.name === 'sort_dir').schema.enum).toEqual(['asc', 'desc']);
   });
+});
+
+test('pins new earned operations and the public/private L5 response boundary', async () => {
+  const d = JSON.parse(await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8'));
+  const post = d.paths['/v2/account/billing/earned-quantity'].post;
+  const put = d.paths['/v2/account/billing/earned-retirements'].put;
+  expect(post.parameters).toContainEqual(expect.objectContaining({ name: 'Idempotency-Key', in: 'header', required: true }));
+  expect(put.parameters.some(p => p.name.toLowerCase() === 'idempotency-key')).toBe(false);
+  expect(post.responses['202'].content['application/json'].schema.$ref).toBe('#/components/schemas/EarnedQuantityResponse');
+  expect(put.responses['200'].content['application/json'].schema.$ref).toBe('#/components/schemas/EarnedRetirementResponse');
+  const schemas = d.components.schemas;
+  expect(Object.keys(schemas.BonusHistoryRow.properties).sort()).toEqual(['consumed_at', 'earned_at', 'invitee_display_name']);
+  expect(schemas.AdminRuntimeConnectionsResponse.properties.selectors.items.$ref).toBe('#/components/schemas/AdminExitSelectorRow');
+  expect(Object.keys(schemas.RoutingExitSummary.properties).sort()).toEqual(['display_name', 'selector']);
 });

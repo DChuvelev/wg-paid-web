@@ -7,32 +7,29 @@
   "paths": {
     "/v2/admin/billing/accounts": {
       "get": {
-        "tags": [
-          "admin-billing"
-        ],
-        "summary": "Accounts",
         "operationId": "accounts_v2_admin_billing_accounts_get",
         "parameters": [
           {
-            "name": "scope",
             "in": "query",
+            "name": "scope",
             "required": false,
             "schema": {
+              "default": "commercial",
               "enum": [
                 "commercial",
                 "review",
                 "all"
               ],
-              "type": "string",
-              "default": "commercial",
-              "title": "Scope"
+              "title": "Scope",
+              "type": "string"
             }
           },
           {
-            "name": "status",
             "in": "query",
+            "name": "status",
             "required": false,
             "schema": {
+              "default": "all",
               "enum": [
                 "all",
                 "trial",
@@ -40,49 +37,48 @@
                 "past_due",
                 "expired"
               ],
-              "type": "string",
-              "default": "all",
-              "title": "Status"
+              "title": "Status",
+              "type": "string"
             }
           },
           {
+            "in": "query",
             "name": "query",
-            "in": "query",
             "required": false,
             "schema": {
-              "type": "string",
-              "maxLength": 120,
               "default": "",
-              "title": "Query"
+              "maxLength": 120,
+              "title": "Query",
+              "type": "string"
             }
           },
           {
-            "name": "limit",
             "in": "query",
+            "name": "limit",
             "required": false,
             "schema": {
-              "type": "integer",
+              "default": 50,
               "maximum": 100,
               "minimum": 1,
-              "default": 50,
-              "title": "Limit"
+              "title": "Limit",
+              "type": "integer"
             }
           },
           {
-            "name": "offset",
             "in": "query",
+            "name": "offset",
             "required": false,
             "schema": {
-              "type": "integer",
+              "default": 0,
               "maximum": 5000,
               "minimum": 0,
-              "default": 0,
-              "title": "Offset"
+              "title": "Offset",
+              "type": "integer"
             }
           },
           {
-            "name": "x-admin-token",
             "in": "header",
+            "name": "x-admin-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -97,8 +93,8 @@
             }
           },
           {
-            "name": "wg_admin_session",
             "in": "cookie",
+            "name": "wg_admin_session",
             "required": false,
             "schema": {
               "anyOf": [
@@ -113,8 +109,8 @@
             }
           },
           {
-            "name": "wg_admin_csrf",
             "in": "cookie",
+            "name": "wg_admin_csrf",
             "required": false,
             "schema": {
               "anyOf": [
@@ -131,61 +127,61 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountsResponse"
                 }
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Accounts",
+        "tags": [
+          "admin-billing"
+        ]
       }
     },
     "/v2/admin/billing/accounts/{account_id}": {
       "get": {
-        "tags": [
-          "admin-billing"
-        ],
-        "summary": "Account Detail",
         "operationId": "account_detail_v2_admin_billing_accounts__account_id__get",
         "parameters": [
           {
-            "name": "account_id",
             "in": "path",
+            "name": "account_id",
             "required": true,
             "schema": {
-              "type": "string",
               "format": "uuid",
-              "title": "Account Id"
+              "title": "Account Id",
+              "type": "string"
             }
           },
           {
-            "name": "limit",
             "in": "query",
+            "name": "limit",
             "required": false,
             "schema": {
-              "type": "integer",
+              "default": 50,
               "maximum": 100,
               "minimum": 1,
-              "default": 50,
-              "title": "Limit"
+              "title": "Limit",
+              "type": "integer"
             }
           },
           {
-            "name": "x-admin-token",
             "in": "header",
+            "name": "x-admin-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -200,8 +196,8 @@
             }
           },
           {
-            "name": "wg_admin_session",
             "in": "cookie",
+            "name": "wg_admin_session",
             "required": false,
             "schema": {
               "anyOf": [
@@ -216,8 +212,8 @@
             }
           },
           {
-            "name": "wg_admin_csrf",
             "in": "cookie",
+            "name": "wg_admin_csrf",
             "required": false,
             "schema": {
               "anyOf": [
@@ -234,39 +230,39 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AccountDetailResponse"
                 }
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Account Detail",
+        "tags": [
+          "admin-billing"
+        ]
       }
     },
     "/v2/admin/billing/overview": {
       "get": {
-        "tags": [
-          "admin-billing"
-        ],
-        "summary": "Overview",
         "operationId": "overview_v2_admin_billing_overview_get",
         "parameters": [
           {
-            "name": "days",
             "in": "query",
+            "name": "days",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/LookbackDays",
@@ -274,23 +270,23 @@
             }
           },
           {
-            "name": "scope",
             "in": "query",
+            "name": "scope",
             "required": false,
             "schema": {
+              "default": "commercial",
               "enum": [
                 "commercial",
                 "review",
                 "all"
               ],
-              "type": "string",
-              "default": "commercial",
-              "title": "Scope"
+              "title": "Scope",
+              "type": "string"
             }
           },
           {
-            "name": "x-admin-token",
             "in": "header",
+            "name": "x-admin-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -305,8 +301,8 @@
             }
           },
           {
-            "name": "wg_admin_session",
             "in": "cookie",
+            "name": "wg_admin_session",
             "required": false,
             "schema": {
               "anyOf": [
@@ -321,8 +317,8 @@
             }
           },
           {
-            "name": "wg_admin_csrf",
             "in": "cookie",
+            "name": "wg_admin_csrf",
             "required": false,
             "schema": {
               "anyOf": [
@@ -339,39 +335,39 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Overview"
                 }
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Overview",
+        "tags": [
+          "admin-billing"
+        ]
       }
     },
     "/v2/admin/billing/payments": {
       "get": {
-        "tags": [
-          "admin-billing"
-        ],
-        "summary": "Payments",
         "operationId": "payments_v2_admin_billing_payments_get",
         "parameters": [
           {
-            "name": "days",
             "in": "query",
+            "name": "days",
             "required": false,
             "schema": {
               "$ref": "#/components/schemas/LookbackDays",
@@ -379,25 +375,26 @@
             }
           },
           {
-            "name": "scope",
             "in": "query",
+            "name": "scope",
             "required": false,
             "schema": {
+              "default": "commercial",
               "enum": [
                 "commercial",
                 "review",
                 "all"
               ],
-              "type": "string",
-              "default": "commercial",
-              "title": "Scope"
+              "title": "Scope",
+              "type": "string"
             }
           },
           {
-            "name": "status",
             "in": "query",
+            "name": "status",
             "required": false,
             "schema": {
+              "default": "all",
               "enum": [
                 "all",
                 "created",
@@ -405,38 +402,37 @@
                 "succeeded",
                 "canceled"
               ],
-              "type": "string",
-              "default": "all",
-              "title": "Status"
+              "title": "Status",
+              "type": "string"
             }
           },
           {
-            "name": "limit",
             "in": "query",
+            "name": "limit",
             "required": false,
             "schema": {
-              "type": "integer",
+              "default": 50,
               "maximum": 100,
               "minimum": 1,
-              "default": 50,
-              "title": "Limit"
+              "title": "Limit",
+              "type": "integer"
             }
           },
           {
-            "name": "offset",
             "in": "query",
+            "name": "offset",
             "required": false,
             "schema": {
-              "type": "integer",
+              "default": 0,
               "maximum": 5000,
               "minimum": 0,
-              "default": 0,
-              "title": "Offset"
+              "title": "Offset",
+              "type": "integer"
             }
           },
           {
-            "name": "x-admin-token",
             "in": "header",
+            "name": "x-admin-token",
             "required": false,
             "schema": {
               "anyOf": [
@@ -451,8 +447,8 @@
             }
           },
           {
-            "name": "wg_admin_session",
             "in": "cookie",
+            "name": "wg_admin_session",
             "required": false,
             "schema": {
               "anyOf": [
@@ -467,8 +463,8 @@
             }
           },
           {
-            "name": "wg_admin_csrf",
             "in": "cookie",
+            "name": "wg_admin_csrf",
             "required": false,
             "schema": {
               "anyOf": [
@@ -485,26 +481,30 @@
         ],
         "responses": {
           "200": {
-            "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PaymentsResponse"
                 }
               }
-            }
+            },
+            "description": "Successful Response"
           },
           "422": {
-            "description": "Validation Error",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
-            }
+            },
+            "description": "Validation Error"
           }
-        }
+        },
+        "summary": "Payments",
+        "tags": [
+          "admin-billing"
+        ]
       }
     }
   },
@@ -512,31 +512,54 @@
     "schemas": {
       "AccountDetailResponse": {
         "properties": {
-          "as_of_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "As Of Utc"
-          },
           "account": {
             "$ref": "#/components/schemas/BillingAccountRow"
+          },
+          "as_of_utc": {
+            "format": "date-time",
+            "title": "As Of Utc",
+            "type": "string"
+          },
+          "personal_mail": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalMailEvidence"
+            },
+            "title": "Personal Mail",
+            "type": "array"
+          },
+          "personal_mail_truncated": {
+            "default": false,
+            "title": "Personal Mail Truncated",
+            "type": "boolean"
+          },
+          "referral_audit": {
+            "items": {
+              "$ref": "#/components/schemas/ReferralAuditRow"
+            },
+            "title": "Referral Audit",
+            "type": "array"
+          },
+          "referral_audit_truncated": {
+            "default": false,
+            "title": "Referral Audit Truncated",
+            "type": "boolean"
+          },
+          "reminder_delivery_read_tracking": {
+            "title": "Reminder Delivery Read Tracking",
+            "type": "boolean"
           },
           "timeline": {
             "items": {
               "$ref": "#/components/schemas/TimelineEvent"
             },
-            "type": "array",
-            "title": "Timeline"
+            "title": "Timeline",
+            "type": "array"
           },
           "timeline_truncated": {
-            "type": "boolean",
-            "title": "Timeline Truncated"
-          },
-          "reminder_delivery_read_tracking": {
-            "type": "boolean",
-            "title": "Reminder Delivery Read Tracking"
+            "title": "Timeline Truncated",
+            "type": "boolean"
           }
         },
-        "type": "object",
         "required": [
           "as_of_utc",
           "account",
@@ -544,49 +567,49 @@
           "timeline_truncated",
           "reminder_delivery_read_tracking"
         ],
-        "title": "AccountDetailResponse"
+        "title": "AccountDetailResponse",
+        "type": "object"
       },
       "AccountsResponse": {
         "properties": {
           "as_of_utc": {
-            "type": "string",
             "format": "date-time",
-            "title": "As Of Utc"
-          },
-          "scope": {
-            "type": "string",
-            "enum": [
-              "commercial",
-              "review",
-              "all"
-            ],
-            "title": "Scope"
-          },
-          "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
+            "title": "As Of Utc",
+            "type": "string"
           },
           "has_more": {
-            "type": "boolean",
-            "title": "Has More"
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
           },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/BillingAccountRow"
             },
-            "type": "array",
-            "title": "Rows"
+            "title": "Rows",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "commercial",
+              "review",
+              "all"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
           }
         },
-        "type": "object",
         "required": [
           "as_of_utc",
           "scope",
@@ -596,21 +619,12 @@
           "has_more",
           "rows"
         ],
-        "title": "AccountsResponse"
+        "title": "AccountsResponse",
+        "type": "object"
       },
       "BillingAccountRow": {
         "properties": {
-          "billing_account_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Billing Account Id"
-          },
-          "user_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "User Id"
-          },
-          "email": {
+          "access_grant_status": {
             "anyOf": [
               {
                 "type": "string"
@@ -619,7 +633,56 @@
                 "type": "null"
               }
             ],
-            "title": "Email"
+            "title": "Access Grant Status"
+          },
+          "billing_account_id": {
+            "format": "uuid",
+            "title": "Billing Account Id",
+            "type": "string"
+          },
+          "billing_mode": {
+            "title": "Billing Mode",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "commercial",
+              "review"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "commercial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CommercialView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_period_end_utc": {
+            "format": "date-time",
+            "title": "Current Period End Utc",
+            "type": "string"
+          },
+          "current_period_reminder_sent_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Reminder Sent At Utc"
+          },
+          "current_period_start_utc": {
+            "format": "date-time",
+            "title": "Current Period Start Utc",
+            "type": "string"
           },
           "display_name": {
             "anyOf": [
@@ -632,35 +695,11 @@
             ],
             "title": "Display Name"
           },
-          "registered_at_utc": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Registered At Utc"
+          "due_within_3_days": {
+            "title": "Due Within 3 Days",
+            "type": "boolean"
           },
-          "category": {
-            "type": "string",
-            "enum": [
-              "commercial",
-              "review"
-            ],
-            "title": "Category"
-          },
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "billing_mode": {
-            "type": "string",
-            "title": "Billing Mode"
-          },
-          "access_grant_status": {
+          "email": {
             "anyOf": [
               {
                 "type": "string"
@@ -669,49 +708,19 @@
                 "type": "null"
               }
             ],
-            "title": "Access Grant Status"
+            "title": "Email"
           },
-          "slot_quantity": {
-            "type": "integer",
-            "title": "Slot Quantity"
-          },
-          "pending_slot_quantity": {
+          "last_reminder_sent_at_utc": {
             "anyOf": [
               {
-                "type": "integer"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Pending Slot Quantity"
-          },
-          "current_period_start_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Current Period Start Utc"
-          },
-          "current_period_end_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Current Period End Utc"
-          },
-          "quantity_period_end_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Quantity Period End Utc"
-          },
-          "last_succeeded_payment_at_utc": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Last Succeeded Payment At Utc"
+            "title": "Last Reminder Sent At Utc"
           },
           "last_succeeded_payment_amount_kopeks": {
             "anyOf": [
@@ -724,40 +733,81 @@
             ],
             "title": "Last Succeeded Payment Amount Kopeks"
           },
-          "last_reminder_sent_at_utc": {
+          "last_succeeded_payment_at_utc": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Last Reminder Sent At Utc"
+            "title": "Last Succeeded Payment At Utc"
           },
-          "current_period_reminder_sent_at_utc": {
+          "pending_slot_quantity": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "type": "integer"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Current Period Reminder Sent At Utc"
+            "title": "Pending Slot Quantity"
+          },
+          "personal_mail_counts": {
+            "items": {
+              "$ref": "#/components/schemas/PersonalMailStateCount"
+            },
+            "title": "Personal Mail Counts",
+            "type": "array"
+          },
+          "quantity_period_end_utc": {
+            "format": "date-time",
+            "title": "Quantity Period End Utc",
+            "type": "string"
+          },
+          "registered_at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At Utc"
           },
           "reminder_evidence_truncated": {
-            "type": "boolean",
-            "title": "Reminder Evidence Truncated"
+            "title": "Reminder Evidence Truncated",
+            "type": "boolean"
           },
-          "due_within_3_days": {
-            "type": "boolean",
-            "title": "Due Within 3 Days"
+          "settlement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SettlementView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slot_quantity": {
+            "title": "Slot Quantity",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "billing_account_id",
           "user_id",
@@ -780,20 +830,20 @@
           "reminder_evidence_truncated",
           "due_within_3_days"
         ],
-        "title": "BillingAccountRow"
+        "title": "BillingAccountRow",
+        "type": "object"
       },
       "BillingPaymentRow": {
         "properties": {
-          "payment_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Payment Id"
+          "amount_kopeks": {
+            "title": "Amount Kopeks",
+            "type": "integer"
           },
           "billing_account_id": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "uuid"
+                "format": "uuid",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -801,17 +851,23 @@
             ],
             "title": "Billing Account Id"
           },
-          "user_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
+          "category": {
+            "enum": [
+              "commercial",
+              "review",
+              "unattributed"
             ],
-            "title": "User Id"
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at_utc": {
+            "format": "date-time",
+            "title": "Created At Utc",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
           },
           "email": {
             "anyOf": [
@@ -824,22 +880,14 @@
             ],
             "title": "Email"
           },
-          "category": {
-            "type": "string",
-            "enum": [
-              "commercial",
-              "review",
-              "unattributed"
-            ],
-            "title": "Category"
-          },
           "kind": {
-            "type": "string",
-            "title": "Kind"
+            "title": "Kind",
+            "type": "string"
           },
-          "status": {
-            "type": "string",
-            "title": "Status"
+          "payment_id": {
+            "format": "uuid",
+            "title": "Payment Id",
+            "type": "string"
           },
           "provider_status": {
             "anyOf": [
@@ -852,32 +900,23 @@
             ],
             "title": "Provider Status"
           },
-          "amount_kopeks": {
-            "type": "integer",
-            "title": "Amount Kopeks"
-          },
-          "currency": {
-            "type": "string",
-            "title": "Currency"
+          "quantity_after": {
+            "title": "Quantity After",
+            "type": "integer"
           },
           "quantity_before": {
-            "type": "integer",
-            "title": "Quantity Before"
+            "title": "Quantity Before",
+            "type": "integer"
           },
-          "quantity_after": {
-            "type": "integer",
-            "title": "Quantity After"
-          },
-          "created_at_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Created At Utc"
+          "status": {
+            "title": "Status",
+            "type": "string"
           },
           "succeeded_at_utc": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -885,11 +924,23 @@
             ],
             "title": "Succeeded At Utc"
           },
+          "target_period_end_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Period End Utc"
+          },
           "target_period_start_utc": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -897,20 +948,19 @@
             ],
             "title": "Target Period Start Utc"
           },
-          "target_period_end_utc": {
+          "user_id": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "uuid",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Target Period End Utc"
+            "title": "User Id"
           }
         },
-        "type": "object",
         "required": [
           "payment_id",
           "billing_account_id",
@@ -929,7 +979,201 @@
           "target_period_start_utc",
           "target_period_end_utc"
         ],
-        "title": "BillingPaymentRow"
+        "title": "BillingPaymentRow",
+        "type": "object"
+      },
+      "CommercialView": {
+        "properties": {
+          "available_months": {
+            "title": "Available Months",
+            "type": "integer"
+          },
+          "can_add_earned_devices_now": {
+            "title": "Can Add Earned Devices Now",
+            "type": "boolean"
+          },
+          "can_edit_earned_retirements": {
+            "title": "Can Edit Earned Retirements",
+            "type": "boolean"
+          },
+          "consumed_months_total": {
+            "title": "Consumed Months Total",
+            "type": "integer"
+          },
+          "coverage_state": {
+            "title": "Coverage State",
+            "type": "string"
+          },
+          "current_period_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "paid",
+                  "earned",
+                  "trial"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period Source"
+          },
+          "direct_registrations": {
+            "title": "Direct Registrations",
+            "type": "integer"
+          },
+          "earned_months_total": {
+            "title": "Earned Months Total",
+            "type": "integer"
+          },
+          "earned_retirement_configuration_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Earned Retirement Configuration Ids",
+            "type": "array"
+          },
+          "earned_retirement_effective_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned Retirement Effective At"
+          },
+          "earned_retirement_target_quantity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned Retirement Target Quantity"
+          },
+          "next_payment_due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Payment Due At"
+          },
+          "paid_reactivation_required": {
+            "title": "Paid Reactivation Required",
+            "type": "boolean"
+          },
+          "paid_through": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid Through"
+          },
+          "program_active": {
+            "title": "Program Active",
+            "type": "boolean"
+          },
+          "program_registrations": {
+            "title": "Program Registrations",
+            "type": "integer"
+          },
+          "service_through": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Service Through"
+          },
+          "settlement_blocked": {
+            "title": "Settlement Blocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paid_through",
+          "service_through",
+          "next_payment_due_at",
+          "current_period_source",
+          "coverage_state",
+          "available_months",
+          "settlement_blocked",
+          "program_active",
+          "direct_registrations",
+          "program_registrations",
+          "earned_months_total",
+          "consumed_months_total",
+          "paid_reactivation_required",
+          "can_add_earned_devices_now",
+          "can_edit_earned_retirements",
+          "earned_retirement_configuration_ids",
+          "earned_retirement_effective_at",
+          "earned_retirement_target_quantity"
+        ],
+        "title": "CommercialView",
+        "type": "object"
+      },
+      "FirstPaymentWeek": {
+        "properties": {
+          "complete": {
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "end_utc": {
+            "format": "date-time",
+            "title": "End Utc",
+            "type": "string"
+          },
+          "first_full_paid_accounts": {
+            "title": "First Full Paid Accounts",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "before",
+              "after",
+              "mixed"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "start_utc": {
+            "format": "date-time",
+            "title": "Start Utc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_utc",
+          "end_utc",
+          "phase",
+          "complete",
+          "first_full_paid_accounts"
+        ],
+        "title": "FirstPaymentWeek",
+        "type": "object"
       },
       "HTTPValidationError": {
         "properties": {
@@ -937,82 +1181,115 @@
             "items": {
               "$ref": "#/components/schemas/ValidationError"
             },
-            "type": "array",
-            "title": "Detail"
+            "title": "Detail",
+            "type": "array"
           }
         },
-        "type": "object",
-        "title": "HTTPValidationError"
+        "title": "HTTPValidationError",
+        "type": "object"
       },
       "LookbackDays": {
-        "type": "integer",
         "enum": [
           30,
           90,
           365
         ],
-        "title": "LookbackDays"
+        "title": "LookbackDays",
+        "type": "integer"
       },
       "Overview": {
         "properties": {
-          "as_of_utc": {
-            "type": "string",
-            "format": "date-time",
-            "title": "As Of Utc"
+          "accounts_by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Accounts By Status",
+            "type": "object"
           },
-          "period_start_utc": {
-            "type": "string",
+          "active_paid_due_within_3_days": {
+            "title": "Active Paid Due Within 3 Days",
+            "type": "integer"
+          },
+          "as_of_utc": {
             "format": "date-time",
-            "title": "Period Start Utc"
+            "title": "As Of Utc",
+            "type": "string"
+          },
+          "canceled_count": {
+            "title": "Canceled Count",
+            "type": "integer"
+          },
+          "commercial_active_period_sources": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Commercial Active Period Sources",
+            "type": "object"
+          },
+          "created_count": {
+            "title": "Created Count",
+            "type": "integer"
+          },
+          "ever_paid_accounts": {
+            "title": "Ever Paid Accounts",
+            "type": "integer"
+          },
+          "money_note": {
+            "default": "Gross confirmed payments before refunds, chargebacks, fees; not net revenue.",
+            "title": "Money Note",
+            "type": "string"
+          },
+          "pending_count": {
+            "title": "Pending Count",
+            "type": "integer"
           },
           "period_end_utc": {
-            "type": "string",
             "format": "date-time",
-            "title": "Period End Utc"
+            "title": "Period End Utc",
+            "type": "string"
+          },
+          "period_start_utc": {
+            "format": "date-time",
+            "title": "Period Start Utc",
+            "type": "string"
+          },
+          "referral_analytics": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReferralAnalytics"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reminder_sent_count": {
+            "title": "Reminder Sent Count",
+            "type": "integer"
           },
           "scope": {
-            "type": "string",
             "enum": [
               "commercial",
               "review",
               "all"
             ],
-            "title": "Scope"
+            "title": "Scope",
+            "type": "string"
           },
-          "accounts_by_status": {
+          "settlement_by_severity": {
             "additionalProperties": {
               "type": "integer"
             },
-            "type": "object",
-            "title": "Accounts By Status"
-          },
-          "active_paid_due_within_3_days": {
-            "type": "integer",
-            "title": "Active Paid Due Within 3 Days"
-          },
-          "ever_paid_accounts": {
-            "type": "integer",
-            "title": "Ever Paid Accounts"
+            "title": "Settlement By Severity",
+            "type": "object"
           },
           "succeeded_count": {
-            "type": "integer",
-            "title": "Succeeded Count"
+            "title": "Succeeded Count",
+            "type": "integer"
           },
           "succeeded_gross_kopeks": {
-            "type": "integer",
-            "title": "Succeeded Gross Kopeks"
-          },
-          "created_count": {
-            "type": "integer",
-            "title": "Created Count"
-          },
-          "pending_count": {
-            "type": "integer",
-            "title": "Pending Count"
-          },
-          "canceled_count": {
-            "type": "integer",
-            "title": "Canceled Count"
+            "title": "Succeeded Gross Kopeks",
+            "type": "integer"
           },
           "unattributed_succeeded_count": {
             "anyOf": [
@@ -1035,18 +1312,8 @@
               }
             ],
             "title": "Unattributed Succeeded Kopeks"
-          },
-          "reminder_sent_count": {
-            "type": "integer",
-            "title": "Reminder Sent Count"
-          },
-          "money_note": {
-            "type": "string",
-            "title": "Money Note",
-            "default": "Gross confirmed payments before refunds, chargebacks, fees; not net revenue."
           }
         },
-        "type": "object",
         "required": [
           "as_of_utc",
           "period_start_utc",
@@ -1064,30 +1331,49 @@
           "unattributed_succeeded_kopeks",
           "reminder_sent_count"
         ],
-        "title": "Overview"
+        "title": "Overview",
+        "type": "object"
       },
       "PaymentsResponse": {
         "properties": {
           "as_of_utc": {
-            "type": "string",
             "format": "date-time",
-            "title": "As Of Utc"
+            "title": "As Of Utc",
+            "type": "string"
+          },
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "title": "Offset",
+            "type": "integer"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BillingPaymentRow"
+            },
+            "title": "Rows",
+            "type": "array"
           },
           "scope": {
-            "type": "string",
             "enum": [
               "commercial",
               "review",
               "all"
             ],
-            "title": "Scope"
-          },
-          "days": {
-            "type": "integer",
-            "title": "Days"
+            "title": "Scope",
+            "type": "string"
           },
           "status": {
-            "type": "string",
             "enum": [
               "all",
               "created",
@@ -1095,33 +1381,14 @@
               "succeeded",
               "canceled"
             ],
-            "title": "Status"
+            "title": "Status",
+            "type": "string"
           },
           "total": {
-            "type": "integer",
-            "title": "Total"
-          },
-          "limit": {
-            "type": "integer",
-            "title": "Limit"
-          },
-          "offset": {
-            "type": "integer",
-            "title": "Offset"
-          },
-          "has_more": {
-            "type": "boolean",
-            "title": "Has More"
-          },
-          "rows": {
-            "items": {
-              "$ref": "#/components/schemas/BillingPaymentRow"
-            },
-            "type": "array",
-            "title": "Rows"
+            "title": "Total",
+            "type": "integer"
           }
         },
-        "type": "object",
         "required": [
           "as_of_utc",
           "scope",
@@ -1133,46 +1400,393 @@
           "has_more",
           "rows"
         ],
-        "title": "PaymentsResponse"
+        "title": "PaymentsResponse",
+        "type": "object"
+      },
+      "PersonalMailEvidence": {
+        "properties": {
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "boundary_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Boundary At"
+          },
+          "claimed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claimed At"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "grant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "attempt_count",
+          "created_at",
+          "claimed_at",
+          "completed_at",
+          "error_code"
+        ],
+        "title": "PersonalMailEvidence",
+        "type": "object"
+      },
+      "PersonalMailStateCount": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "state",
+          "count"
+        ],
+        "title": "PersonalMailStateCount",
+        "type": "object"
+      },
+      "ReferralAnalytics": {
+        "properties": {
+          "activated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Activated At"
+          },
+          "available_months": {
+            "title": "Available Months",
+            "type": "integer"
+          },
+          "awards_enabled": {
+            "title": "Awards Enabled",
+            "type": "boolean"
+          },
+          "consumed_months": {
+            "title": "Consumed Months",
+            "type": "integer"
+          },
+          "earned_months": {
+            "title": "Earned Months",
+            "type": "integer"
+          },
+          "first_payment_weeks": {
+            "items": {
+              "$ref": "#/components/schemas/FirstPaymentWeek"
+            },
+            "title": "First Payment Weeks",
+            "type": "array"
+          },
+          "qualified_conversion": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualified Conversion"
+          },
+          "qualified_first_payments": {
+            "title": "Qualified First Payments",
+            "type": "integer"
+          },
+          "registered": {
+            "title": "Registered",
+            "type": "integer"
+          },
+          "unclassified_payment_accounts": {
+            "title": "Unclassified Payment Accounts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "activated_at",
+          "awards_enabled",
+          "registered",
+          "qualified_first_payments",
+          "earned_months",
+          "consumed_months",
+          "available_months",
+          "qualified_conversion",
+          "first_payment_weeks",
+          "unclassified_payment_accounts"
+        ],
+        "title": "ReferralAnalytics",
+        "type": "object"
+      },
+      "ReferralAuditRow": {
+        "properties": {
+          "consumed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumed At"
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned At"
+          },
+          "grant_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Id"
+          },
+          "invite_id": {
+            "format": "uuid",
+            "title": "Invite Id",
+            "type": "string"
+          },
+          "invitee_account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitee Account Id"
+          },
+          "invitee_display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitee Display Name"
+          },
+          "invitee_user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invitee User Id"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "period_end": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period End"
+          },
+          "period_start": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Start"
+          },
+          "qualifying_payment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qualifying Payment Id"
+          },
+          "registered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Registered At"
+          }
+        },
+        "required": [
+          "invite_id",
+          "invitee_user_id",
+          "invitee_account_id",
+          "registered_at",
+          "issued_at",
+          "grant_id",
+          "qualifying_payment_id",
+          "earned_at",
+          "consumed_at",
+          "period_start",
+          "period_end"
+        ],
+        "title": "ReferralAuditRow",
+        "type": "object"
+      },
+      "SettlementView": {
+        "properties": {
+          "boundary_age_seconds": {
+            "title": "Boundary Age Seconds",
+            "type": "integer"
+          },
+          "boundary_at": {
+            "format": "date-time",
+            "title": "Boundary At",
+            "type": "string"
+          },
+          "boundary_due": {
+            "title": "Boundary Due",
+            "type": "boolean"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "critical"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "unbound_count": {
+            "title": "Unbound Count",
+            "type": "integer"
+          },
+          "unresolved_count": {
+            "title": "Unresolved Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "boundary_at",
+          "boundary_age_seconds",
+          "severity",
+          "boundary_due",
+          "unresolved_count",
+          "unbound_count"
+        ],
+        "title": "SettlementView",
+        "type": "object"
       },
       "TimelineEvent": {
         "properties": {
-          "type": {
-            "type": "string",
-            "title": "Type"
-          },
-          "at_utc": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "At Utc"
-          },
-          "evidence_source": {
-            "type": "string",
-            "enum": [
-              "billing_payments",
-              "audit_events"
-            ],
-            "title": "Evidence Source"
-          },
-          "payment_id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Payment Id"
-          },
           "amount_kopeks": {
             "anyOf": [
               {
@@ -1183,6 +1797,26 @@
               }
             ],
             "title": "Amount Kopeks"
+          },
+          "at_utc": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At Utc"
+          },
+          "evidence_source": {
+            "enum": [
+              "billing_payments",
+              "audit_events"
+            ],
+            "title": "Evidence Source",
+            "type": "string"
           },
           "kind": {
             "anyOf": [
@@ -1195,11 +1829,23 @@
             ],
             "title": "Kind"
           },
+          "payment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payment Id"
+          },
           "period_end_utc": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -1210,26 +1856,37 @@
           "target_period_end_utc": {
             "anyOf": [
               {
-                "type": "string",
-                "format": "date-time"
+                "format": "date-time",
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
             "title": "Target Period End Utc"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "type",
           "at_utc",
           "evidence_source"
         ],
-        "title": "TimelineEvent"
+        "title": "TimelineEvent",
+        "type": "object"
       },
       "ValidationError": {
         "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
           "loc": {
             "items": {
               "anyOf": [
@@ -1241,32 +1898,25 @@
                 }
               ]
             },
-            "type": "array",
-            "title": "Location"
+            "title": "Location",
+            "type": "array"
           },
           "msg": {
-            "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "type": "string"
           },
           "type": {
-            "type": "string",
-            "title": "Error Type"
-          },
-          "input": {
-            "title": "Input"
-          },
-          "ctx": {
-            "type": "object",
-            "title": "Context"
+            "title": "Error Type",
+            "type": "string"
           }
         },
-        "type": "object",
         "required": [
           "loc",
           "msg",
           "type"
         ],
-        "title": "ValidationError"
+        "title": "ValidationError",
+        "type": "object"
       }
     }
   }

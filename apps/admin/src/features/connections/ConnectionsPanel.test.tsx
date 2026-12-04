@@ -61,7 +61,7 @@ describe('ConnectionsPanel', () => {
     expect(screen.getByText('mitya@example.test')).not.toBeNull();
     expect(screen.getByText('Workstation')).not.toBeNull();
     expect(screen.getByText('#1')).not.toBeNull();
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: '' });
     expect(within(table).getByText('AWG')).not.toBeNull();
     expect(screen.queryByText('Studio computer')).toBeNull();
     expect(screen.queryByText('10.253.1.10')).toBeNull();
@@ -153,7 +153,7 @@ describe('ConnectionsPanel', () => {
     expect(screen.getByText('Laptop')).not.toBeNull();
     expect(screen.getByText('#1')).not.toBeNull();
     expect(screen.getByText('1 of 2 protocol rows shown')).not.toBeNull();
-    const table = screen.getByRole('table');
+    const table = screen.getByRole('table', { name: '' });
     expect(within(table).queryByText('WG')).toBeNull();
     expect(within(table).getByText('AWG')).not.toBeNull();
   });
@@ -196,7 +196,7 @@ test('renders attribution column with Admin/User/Campaign/missing display and no
     row({ user_id: 'missing-user', email: 'missing@example.test', profile_id: 'missing-profile' })
   ] }));
   renderPanel();
-  const table = await screen.findByRole('table');
+  const table = await screen.findByRole('table', { name: '' });
   expect(within(table).getByRole('columnheader', { name: 'Invited by' })).toBeInTheDocument();
   expect(within(table).getByRole('cell', { name: 'Admin' })).toBeInTheDocument();
   expect(within(table).getByRole('cell', { name: 'User · Alice' })).toBeInTheDocument();
@@ -223,26 +223,26 @@ test('origin-only and exact UUID filtering works in both presentations with prot
     source_id: options.origin === 'user' ? userId : campaignId, label: options.origin === 'user' ? 'Alice' : 'Campaign X',
     secondary_label: options.origin === 'user' ? 'alice@example.test' : null, created_at: '2026-01-01T00:00:00Z' }]);
   renderPanel();
-  await screen.findByRole('table');
+  await screen.findByRole('table', { name: '' });
   const origin = screen.getByLabelText('Invited by');
   fireEvent.change(origin, { target: { value: 'admin' } });
-  expect(within(screen.getByRole('table')).getByText('admin-invited@example.test')).toBeInTheDocument();
-  expect(within(screen.getByRole('table')).queryByText('campaign@example.test')).toBeNull();
+  expect(within(screen.getByRole('table', { name: '' })).getByText('admin-invited@example.test')).toBeInTheDocument();
+  expect(within(screen.getByRole('table', { name: '' })).queryByText('campaign@example.test')).toBeNull();
   fireEvent.change(origin, { target: { value: 'user' } });
-  expect(within(screen.getByRole('table')).getByText('user-invited@example.test')).toBeInTheDocument();
+  expect(within(screen.getByRole('table', { name: '' })).getByText('user-invited@example.test')).toBeInTheDocument();
   fireEvent.focus(screen.getByRole('combobox', { name: 'Search inviter' }));
   fireEvent.click(await screen.findByRole('option', { name: /alice@example.test/ }));
-  expect(within(screen.getByRole('table')).getByText('user-invited@example.test')).toBeInTheDocument();
+  expect(within(screen.getByRole('table', { name: '' })).getByText('user-invited@example.test')).toBeInTheDocument();
   fireEvent.change(origin, { target: { value: 'campaign' } });
-  expect(within(screen.getByRole('table')).getByText('other@example.test')).toBeInTheDocument();
+  expect(within(screen.getByRole('table', { name: '' })).getByText('other@example.test')).toBeInTheDocument();
   fireEvent.focus(screen.getByRole('combobox', { name: 'Search campaign' }));
   fireEvent.click(await screen.findByRole('option', { name: 'Campaign X' }));
-  expect(within(screen.getByRole('table')).queryByText('other@example.test')).toBeNull();
+  expect(within(screen.getByRole('table', { name: '' })).queryByText('other@example.test')).toBeNull();
   fireEvent.change(screen.getByLabelText('Search user or configuration'), { target: { value: 'phone' } });
   fireEvent.click(screen.getByLabelText('WG'));
   fireEvent.click(screen.getByLabelText('Now'));
   fireEvent.click(screen.getByLabelText('cs3'));
-  const table = screen.getByRole('table');
+  const table = screen.getByRole('table', { name: '' });
   expect(within(table).getByText('campaign@example.test')).toBeInTheDocument();
   expect(within(table).getByText('inactive@example.test')).toBeInTheDocument();
   expect(within(table).queryByText('AWG')).toBeNull();
@@ -275,4 +275,42 @@ test('keeps shared controls accessible for a received empty snapshot', async () 
   await screen.findByText('Snapshot received; it contains no runtime connection rows.');
   expect(screen.getByLabelText('Invited by')).toBeInTheDocument();
   expect(screen.queryByText('No runtime connection rows match the current filters.')).toBeNull();
+});
+
+test('catalog keeps five ordered selectors without runtime rows, including missing and stale data', async () => {
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(snapshot({ rows: [], generated_at: null, selectors: [
+    { selector: 5, slot: 's5', interface: 'eth5', ip_state: 'observed', public_ip: '198.51.100.5' },
+    { selector: 2, slot: 's2', interface: 'eth2', ip_state: 'stale', public_ip: '198.51.100.2' },
+    { selector: 3, slot: 's3', interface: 'eth3', ip_state: 'unavailable' }
+  ] }));
+  renderPanel();
+  const catalog = await screen.findByRole('table', { name: 'Selector catalog' });
+  expect(within(catalog).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['CS1', 'CS2', 'CS3', 'CS4', 'CS5']);
+  expect(within(catalog).getByText('Observed')).toBeInTheDocument();
+  expect(within(catalog).getByText('Stale')).toBeInTheDocument();
+  expect(within(catalog).getAllByText('Unavailable').length).toBeGreaterThan(5);
+  expect(screen.queryByRole('table', { name: '' })).toBeNull();
+});
+
+test('old runtime response keeps five unavailable catalog slots', async () => {
+  renderPanel();
+  const catalog = await screen.findByRole('table', { name: 'Selector catalog' });
+  expect(within(catalog).getAllByRole('rowheader')).toHaveLength(5);
+  expect(within(catalog).getAllByText('Unavailable')).toHaveLength(20);
+});
+
+test('catalog staleness overrides observed samples and technical fields disappear on a forbidden refresh', async () => {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  client.setQueryData(runtimeConnectionsKey, snapshot({ rows: [], selector_catalog_stale: true, selectors: [
+    { selector: 1, slot: 's1', interface: 'eth1', ip_state: 'observed', public_ip: '198.51.100.1' }
+  ] }));
+  let reject!: (error: AdminApiError) => void;
+  vi.mocked(loadRuntimeConnections).mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
+  render(<QueryClientProvider client={client}><ConnectionsPanel active onSessionExpired={vi.fn()} /></QueryClientProvider>);
+  expect(screen.getByText('Selector catalog is stale.')).toBeInTheDocument();
+  expect(screen.getByText('Stale')).toBeInTheDocument();
+  expect(screen.getByText('198.51.100.1')).toBeInTheDocument();
+  reject(new AdminApiError(403));
+  await screen.findByText('Unable to load runtime telemetry.');
+  expect(screen.queryByText('198.51.100.1')).toBeNull();
 });

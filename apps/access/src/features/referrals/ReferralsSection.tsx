@@ -7,7 +7,7 @@ import { accountKey, referralsKey } from '../account/queryKeys';
 import styles from './Referrals.module.css';
 import { useHelpAnchor, useHelpBlocker } from '../help/helpContext';
 
-interface Props { capability: ReferralCapabilitySummary; onUnauthorized: (error: unknown) => void; }
+interface Props { capability: ReferralCapabilitySummary; programActive?: boolean; onUnauthorized: (error: unknown) => void; }
 type CopyFeedback = 'copied' | 'error';
 
 function isActionable(invite: ReferralInviteSummary) {
@@ -18,7 +18,7 @@ function replaceInvite(current: Array<ReferralInviteSummary> | undefined, invite
   return [invite, ...(current ?? []).filter((item) => item.invite_id !== invite.invite_id)];
 }
 
-export function ReferralsSection({ capability, onUnauthorized }: Props) {
+export function ReferralsSection({ capability, programActive, onUnauthorized }: Props) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
   const [tokens, setTokens] = useState<Map<string, string>>(() => new Map());
@@ -143,7 +143,7 @@ export function ReferralsSection({ capability, onUnauthorized }: Props) {
   const actionable = query.data?.filter(isActionable) ?? [];
   const helpAnchor = useHelpAnchor('invitations', { available: capability.can_create,
     discoveryUsable: capability.enabled && capability.can_create,
-    bodyKeys: ['helpBody_invitations'] });
+    bodyKeys: programActive ? ['helpBody_invitations', 'helpReferralBonus'] : ['helpBody_invitations'] });
   useHelpBlocker(query.isPending || create.isPending || reissue.isPending || revoke.isPending);
 
   return (

@@ -27,6 +27,45 @@ export type AccountConfigurationCreateResponse = {
 };
 
 /**
+ * AccountDetailResponse
+ */
+export type AccountDetailResponse = {
+    account: BillingAccountRow;
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Personal Mail
+     */
+    personal_mail?: Array<PersonalMailEvidence>;
+    /**
+     * Personal Mail Truncated
+     */
+    personal_mail_truncated?: boolean;
+    /**
+     * Referral Audit
+     */
+    referral_audit?: Array<ReferralAuditRow>;
+    /**
+     * Referral Audit Truncated
+     */
+    referral_audit_truncated?: boolean;
+    /**
+     * Reminder Delivery Read Tracking
+     */
+    reminder_delivery_read_tracking: boolean;
+    /**
+     * Timeline
+     */
+    timeline: Array<TimelineEvent>;
+    /**
+     * Timeline Truncated
+     */
+    timeline_truncated: boolean;
+};
+
+/**
  * AccountMeResponse
  */
 export type AccountMeResponse = {
@@ -62,6 +101,40 @@ export type AccountMetadataUpdateRequest = {
      * Display Name
      */
     display_name: string | null;
+};
+
+/**
+ * AccountsResponse
+ */
+export type AccountsResponse = {
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Rows
+     */
+    rows: Array<BillingAccountRow>;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Total
+     */
+    total: number;
 };
 
 /**
@@ -404,6 +477,52 @@ export type AdminConfigurationCreateResponse = {
      * Variants
      */
     variants: Array<ConfigurationVariantMutation>;
+};
+
+/**
+ * AdminExitSelectorRow
+ */
+export type AdminExitSelectorRow = {
+    /**
+     * Display Name
+     */
+    display_name?: string | null;
+    /**
+     * Endpoint Ip
+     */
+    endpoint_ip?: string | null;
+    /**
+     * Endpoint Port
+     */
+    endpoint_port?: number | null;
+    /**
+     * Interface
+     */
+    interface: string;
+    /**
+     * Ip Age Seconds
+     */
+    ip_age_seconds?: number | null;
+    /**
+     * Ip Observed At
+     */
+    ip_observed_at?: string | null;
+    /**
+     * Ip State
+     */
+    ip_state?: 'observed' | 'stale' | 'unavailable';
+    /**
+     * Public Ip
+     */
+    public_ip?: string | null;
+    /**
+     * Selector
+     */
+    selector: number;
+    /**
+     * Slot
+     */
+    slot: string;
 };
 
 /**
@@ -1224,6 +1343,22 @@ export type AdminRuntimeConnectionsResponse = {
      */
     sample_interval_seconds: number | null;
     /**
+     * Selector Catalog Generated At
+     */
+    selector_catalog_generated_at?: string | null;
+    /**
+     * Selector Catalog Stale
+     */
+    selector_catalog_stale?: boolean;
+    /**
+     * Selector Source Generation
+     */
+    selector_source_generation?: string | null;
+    /**
+     * Selectors
+     */
+    selectors?: Array<AdminExitSelectorRow>;
+    /**
      * Snapshot Age Seconds
      */
     snapshot_age_seconds: number | null;
@@ -1550,6 +1685,10 @@ export type AdminUserSummary = {
      */
     invited_by_user_id: string | null;
     /**
+     * Personal Mail Counts
+     */
+    personal_mail_counts?: Array<PersonalMailStateCount>;
+    /**
      * Profiles
      */
     profiles: Array<ProfileSummary>;
@@ -1746,6 +1885,98 @@ export type AgentRoutingVariantResponse = {
 };
 
 /**
+ * BillingAccountRow
+ */
+export type BillingAccountRow = {
+    /**
+     * Access Grant Status
+     */
+    access_grant_status: string | null;
+    /**
+     * Billing Account Id
+     */
+    billing_account_id: string;
+    /**
+     * Billing Mode
+     */
+    billing_mode: string;
+    /**
+     * Category
+     */
+    category: 'commercial' | 'review';
+    commercial?: CommercialView | null;
+    /**
+     * Current Period End Utc
+     */
+    current_period_end_utc: string;
+    /**
+     * Current Period Reminder Sent At Utc
+     */
+    current_period_reminder_sent_at_utc: string | null;
+    /**
+     * Current Period Start Utc
+     */
+    current_period_start_utc: string;
+    /**
+     * Display Name
+     */
+    display_name: string | null;
+    /**
+     * Due Within 3 Days
+     */
+    due_within_3_days: boolean;
+    /**
+     * Email
+     */
+    email: string | null;
+    /**
+     * Last Reminder Sent At Utc
+     */
+    last_reminder_sent_at_utc: string | null;
+    /**
+     * Last Succeeded Payment Amount Kopeks
+     */
+    last_succeeded_payment_amount_kopeks: number | null;
+    /**
+     * Last Succeeded Payment At Utc
+     */
+    last_succeeded_payment_at_utc: string | null;
+    /**
+     * Pending Slot Quantity
+     */
+    pending_slot_quantity: number | null;
+    /**
+     * Personal Mail Counts
+     */
+    personal_mail_counts?: Array<PersonalMailStateCount>;
+    /**
+     * Quantity Period End Utc
+     */
+    quantity_period_end_utc: string;
+    /**
+     * Registered At Utc
+     */
+    registered_at_utc: string | null;
+    /**
+     * Reminder Evidence Truncated
+     */
+    reminder_evidence_truncated: boolean;
+    settlement?: SettlementView | null;
+    /**
+     * Slot Quantity
+     */
+    slot_quantity: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * User Id
+     */
+    user_id: string;
+};
+
+/**
  * BillingAccountSummary
  */
 export type BillingAccountSummary = {
@@ -1754,6 +1985,10 @@ export type BillingAccountSummary = {
      */
     access_grant_id: string;
     /**
+     * Bonus History
+     */
+    bonus_history?: Array<BonusHistoryRow>;
+    /**
      * Can Add Devices Now
      */
     can_add_devices_now: boolean;
@@ -1761,6 +1996,7 @@ export type BillingAccountSummary = {
      * Can Renew
      */
     can_renew: boolean;
+    commercial?: CommercialView | null;
     /**
      * Currency
      */
@@ -1858,6 +2094,76 @@ export type BillingPaymentCreateRequest = {
 };
 
 /**
+ * BillingPaymentRow
+ */
+export type BillingPaymentRow = {
+    /**
+     * Amount Kopeks
+     */
+    amount_kopeks: number;
+    /**
+     * Billing Account Id
+     */
+    billing_account_id: string | null;
+    /**
+     * Category
+     */
+    category: 'commercial' | 'review' | 'unattributed';
+    /**
+     * Created At Utc
+     */
+    created_at_utc: string;
+    /**
+     * Currency
+     */
+    currency: string;
+    /**
+     * Email
+     */
+    email: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * Payment Id
+     */
+    payment_id: string;
+    /**
+     * Provider Status
+     */
+    provider_status: string | null;
+    /**
+     * Quantity After
+     */
+    quantity_after: number;
+    /**
+     * Quantity Before
+     */
+    quantity_before: number;
+    /**
+     * Status
+     */
+    status: string;
+    /**
+     * Succeeded At Utc
+     */
+    succeeded_at_utc: string | null;
+    /**
+     * Target Period End Utc
+     */
+    target_period_end_utc: string | null;
+    /**
+     * Target Period Start Utc
+     */
+    target_period_start_utc: string | null;
+    /**
+     * User Id
+     */
+    user_id: string | null;
+};
+
+/**
  * BillingPaymentSummary
  */
 export type BillingPaymentSummary = {
@@ -1950,6 +2256,24 @@ export type BillingRetirementSelectionResponse = {
 };
 
 /**
+ * BonusHistoryRow
+ */
+export type BonusHistoryRow = {
+    /**
+     * Consumed At
+     */
+    consumed_at: string | null;
+    /**
+     * Earned At
+     */
+    earned_at: string;
+    /**
+     * Invitee Display Name
+     */
+    invitee_display_name: string | null;
+};
+
+/**
  * BulkInviteInspectRequest
  */
 export type BulkInviteInspectRequest = {
@@ -2011,6 +2335,124 @@ export type CancelSubscriptionResponse = {
      * User Id
      */
     user_id: string;
+};
+
+/**
+ * CommercialView
+ */
+export type CommercialView = {
+    /**
+     * Available Months
+     */
+    available_months: number;
+    /**
+     * Can Add Earned Devices Now
+     */
+    can_add_earned_devices_now: boolean;
+    /**
+     * Can Edit Earned Retirements
+     */
+    can_edit_earned_retirements: boolean;
+    /**
+     * Consumed Months Total
+     */
+    consumed_months_total: number;
+    /**
+     * Coverage State
+     */
+    coverage_state: string;
+    /**
+     * Current Period Source
+     */
+    current_period_source: 'paid' | 'earned' | 'trial' | null;
+    /**
+     * Direct Registrations
+     */
+    direct_registrations: number;
+    /**
+     * Earned Months Total
+     */
+    earned_months_total: number;
+    /**
+     * Earned Retirement Configuration Ids
+     */
+    earned_retirement_configuration_ids: Array<string>;
+    /**
+     * Earned Retirement Effective At
+     */
+    earned_retirement_effective_at: string | null;
+    /**
+     * Earned Retirement Target Quantity
+     */
+    earned_retirement_target_quantity: number | null;
+    /**
+     * Next Payment Due At
+     */
+    next_payment_due_at: string | null;
+    /**
+     * Paid Reactivation Required
+     */
+    paid_reactivation_required: boolean;
+    /**
+     * Paid Through
+     */
+    paid_through: string | null;
+    /**
+     * Program Active
+     */
+    program_active: boolean;
+    /**
+     * Program Registrations
+     */
+    program_registrations: number;
+    /**
+     * Service Through
+     */
+    service_through: string | null;
+    /**
+     * Settlement Blocked
+     */
+    settlement_blocked: boolean;
+};
+
+/**
+ * Compose
+ */
+export type Compose = {
+    /**
+     * Audience
+     */
+    audience: 'active' | 'all';
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Subject
+     */
+    subject: string;
+};
+
+/**
+ * ComposePreview
+ */
+export type ComposePreview = {
+    /**
+     * Audience
+     */
+    audience: 'active' | 'all';
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Recipient Count
+     */
+    recipient_count: number;
+    /**
+     * Subject
+     */
+    subject: string;
 };
 
 /**
@@ -2141,6 +2583,16 @@ export type ConfigurationVariantSummary = {
 };
 
 /**
+ * ConfirmRequest
+ */
+export type ConfirmRequest = {
+    /**
+     * Confirmed Recipient Count
+     */
+    confirmed_recipient_count: number;
+};
+
+/**
  * DisablePeerResponse
  */
 export type DisablePeerResponse = {
@@ -2168,6 +2620,130 @@ export type DisablePeerResponse = {
      * Tunnel Ip
      */
     tunnel_ip: string;
+};
+
+/**
+ * DraftSummary
+ */
+export type DraftSummary = {
+    /**
+     * Audience
+     */
+    audience: string;
+    /**
+     * Body
+     */
+    body: string;
+    /**
+     * Confirmed At
+     */
+    confirmed_at: string | null;
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Recipient Count
+     */
+    recipient_count: number;
+    /**
+     * State
+     */
+    state: string;
+    /**
+     * Subject
+     */
+    subject: string;
+    /**
+     * Test Attempted At
+     */
+    test_attempted_at: string | null;
+};
+
+/**
+ * EarnedQuantityRequest
+ */
+export type EarnedQuantityRequest = {
+    /**
+     * Future Choice
+     */
+    future_choice?: 'keep_paid' | null;
+    /**
+     * Retire Configuration Ids
+     */
+    retire_configuration_ids?: Array<string>;
+    /**
+     * Retire New Configuration Ordinals
+     */
+    retire_new_configuration_ordinals?: Array<number>;
+    /**
+     * Target Quantity
+     */
+    target_quantity: number;
+};
+
+/**
+ * EarnedQuantityResponse
+ */
+export type EarnedQuantityResponse = {
+    /**
+     * Configuration Ids
+     */
+    configuration_ids: Array<string>;
+    /**
+     * Effective At
+     */
+    effective_at: string;
+    /**
+     * Slot Quantity
+     */
+    slot_quantity: number;
+    /**
+     * Status
+     */
+    status: 'provisioning' | 'accepted';
+};
+
+/**
+ * EarnedRetirementRequest
+ */
+export type EarnedRetirementRequest = {
+    /**
+     * Configuration Ids
+     */
+    configuration_ids?: Array<string>;
+    /**
+     * Target Quantity
+     */
+    target_quantity: number;
+};
+
+/**
+ * EarnedRetirementResponse
+ */
+export type EarnedRetirementResponse = {
+    /**
+     * Configuration Ids
+     */
+    configuration_ids: Array<string>;
+    /**
+     * Effective At
+     */
+    effective_at: string | null;
+    /**
+     * Target Quantity
+     */
+    target_quantity: number;
 };
 
 /**
@@ -2200,6 +2776,32 @@ export type FailRequest = {
      * Error
      */
     error: string;
+};
+
+/**
+ * FirstPaymentWeek
+ */
+export type FirstPaymentWeek = {
+    /**
+     * Complete
+     */
+    complete: boolean;
+    /**
+     * End Utc
+     */
+    end_utc: string;
+    /**
+     * First Full Paid Accounts
+     */
+    first_full_paid_accounts: number;
+    /**
+     * Phase
+     */
+    phase: 'before' | 'after' | 'mixed';
+    /**
+     * Start Utc
+     */
+    start_utc: string;
 };
 
 /**
@@ -2411,6 +3013,48 @@ export type InviteResponse = {
 };
 
 /**
+ * JobPublic
+ */
+export type JobPublic = {
+    /**
+     * Artifact Size
+     */
+    artifact_size: number | null;
+    /**
+     * Capture Status
+     */
+    capture_status: string | null;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Error Code
+     */
+    error_code: string | null;
+    /**
+     * Expires At
+     */
+    expires_at: string;
+    /**
+     * Request Id
+     */
+    request_id: string;
+    /**
+     * Started At
+     */
+    started_at: string | null;
+    /**
+     * State
+     */
+    state: string;
+};
+
+/**
  * JobResponse
  */
 export type JobResponse = {
@@ -2453,6 +3097,11 @@ export type LoginRequest = {
      */
     email: string;
 };
+
+/**
+ * LookbackDays
+ */
+export type LookbackDays = 30 | 90 | 365;
 
 /**
  * MagicLinkConsumeRequest
@@ -2501,6 +3150,133 @@ export type MagicLinkRecoveryResponse = {
 };
 
 /**
+ * Overview
+ */
+export type Overview = {
+    /**
+     * Accounts By Status
+     */
+    accounts_by_status: {
+        [key: string]: number;
+    };
+    /**
+     * Active Paid Due Within 3 Days
+     */
+    active_paid_due_within_3_days: number;
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Canceled Count
+     */
+    canceled_count: number;
+    /**
+     * Commercial Active Period Sources
+     */
+    commercial_active_period_sources?: {
+        [key: string]: number;
+    };
+    /**
+     * Created Count
+     */
+    created_count: number;
+    /**
+     * Ever Paid Accounts
+     */
+    ever_paid_accounts: number;
+    /**
+     * Money Note
+     */
+    money_note?: string;
+    /**
+     * Pending Count
+     */
+    pending_count: number;
+    /**
+     * Period End Utc
+     */
+    period_end_utc: string;
+    /**
+     * Period Start Utc
+     */
+    period_start_utc: string;
+    referral_analytics?: ReferralAnalytics | null;
+    /**
+     * Reminder Sent Count
+     */
+    reminder_sent_count: number;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Settlement By Severity
+     */
+    settlement_by_severity?: {
+        [key: string]: number;
+    };
+    /**
+     * Succeeded Count
+     */
+    succeeded_count: number;
+    /**
+     * Succeeded Gross Kopeks
+     */
+    succeeded_gross_kopeks: number;
+    /**
+     * Unattributed Succeeded Count
+     */
+    unattributed_succeeded_count: number | null;
+    /**
+     * Unattributed Succeeded Kopeks
+     */
+    unattributed_succeeded_kopeks: number | null;
+};
+
+/**
+ * PaymentsResponse
+ */
+export type PaymentsResponse = {
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Days
+     */
+    days: number;
+    /**
+     * Has More
+     */
+    has_more: boolean;
+    /**
+     * Limit
+     */
+    limit: number;
+    /**
+     * Offset
+     */
+    offset: number;
+    /**
+     * Rows
+     */
+    rows: Array<BillingPaymentRow>;
+    /**
+     * Scope
+     */
+    scope: 'commercial' | 'review' | 'all';
+    /**
+     * Status
+     */
+    status: 'all' | 'created' | 'pending' | 'succeeded' | 'canceled';
+    /**
+     * Total
+     */
+    total: number;
+};
+
+/**
  * PeerResponse
  */
 export type PeerResponse = {
@@ -2536,6 +3312,66 @@ export type PeerResponse = {
      * User Id
      */
     user_id: string;
+};
+
+/**
+ * PersonalMailEvidence
+ */
+export type PersonalMailEvidence = {
+    /**
+     * Attempt Count
+     */
+    attempt_count: number;
+    /**
+     * Boundary At
+     */
+    boundary_at?: string | null;
+    /**
+     * Claimed At
+     */
+    claimed_at: string | null;
+    /**
+     * Completed At
+     */
+    completed_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Error Code
+     */
+    error_code: string | null;
+    /**
+     * Grant Id
+     */
+    grant_id?: string | null;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * State
+     */
+    state: string;
+};
+
+/**
+ * PersonalMailStateCount
+ */
+export type PersonalMailStateCount = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Kind
+     */
+    kind: string;
+    /**
+     * State
+     */
+    state: string;
 };
 
 /**
@@ -2627,6 +3463,106 @@ export type ProfileSummary = {
      * Updated At
      */
     updated_at: string;
+};
+
+/**
+ * ReferralAnalytics
+ */
+export type ReferralAnalytics = {
+    /**
+     * Activated At
+     */
+    activated_at: string | null;
+    /**
+     * Available Months
+     */
+    available_months: number;
+    /**
+     * Awards Enabled
+     */
+    awards_enabled: boolean;
+    /**
+     * Consumed Months
+     */
+    consumed_months: number;
+    /**
+     * Earned Months
+     */
+    earned_months: number;
+    /**
+     * First Payment Weeks
+     */
+    first_payment_weeks: Array<FirstPaymentWeek>;
+    /**
+     * Qualified Conversion
+     */
+    qualified_conversion: number | null;
+    /**
+     * Qualified First Payments
+     */
+    qualified_first_payments: number;
+    /**
+     * Registered
+     */
+    registered: number;
+    /**
+     * Unclassified Payment Accounts
+     */
+    unclassified_payment_accounts: number;
+};
+
+/**
+ * ReferralAuditRow
+ */
+export type ReferralAuditRow = {
+    /**
+     * Consumed At
+     */
+    consumed_at: string | null;
+    /**
+     * Earned At
+     */
+    earned_at: string | null;
+    /**
+     * Grant Id
+     */
+    grant_id: string | null;
+    /**
+     * Invite Id
+     */
+    invite_id: string;
+    /**
+     * Invitee Account Id
+     */
+    invitee_account_id: string | null;
+    /**
+     * Invitee Display Name
+     */
+    invitee_display_name?: string | null;
+    /**
+     * Invitee User Id
+     */
+    invitee_user_id: string | null;
+    /**
+     * Issued At
+     */
+    issued_at: string;
+    /**
+     * Period End
+     */
+    period_end: string | null;
+    /**
+     * Period Start
+     */
+    period_start: string | null;
+    /**
+     * Qualifying Payment Id
+     */
+    qualifying_payment_id: string | null;
+    /**
+     * Registered At
+     */
+    registered_at: string | null;
 };
 
 /**
@@ -2746,6 +3682,18 @@ export type RuntimeExitCatalogEntryRequest = {
      * Display Name
      */
     display_name: string;
+    /**
+     * Endpoint
+     */
+    endpoint?: string | null;
+    /**
+     * Ip Observed At
+     */
+    ip_observed_at?: string | null;
+    /**
+     * Public Ip
+     */
+    public_ip?: string | null;
     /**
      * Selector
      */
@@ -2873,6 +3821,36 @@ export type RuntimeSnapshotRowRequest = {
      * Tx Bytes Per Second
      */
     tx_bytes_per_second: number;
+};
+
+/**
+ * SettlementView
+ */
+export type SettlementView = {
+    /**
+     * Boundary Age Seconds
+     */
+    boundary_age_seconds: number;
+    /**
+     * Boundary At
+     */
+    boundary_at: string;
+    /**
+     * Boundary Due
+     */
+    boundary_due: boolean;
+    /**
+     * Severity
+     */
+    severity: 'info' | 'warning' | 'critical';
+    /**
+     * Unbound Count
+     */
+    unbound_count: number;
+    /**
+     * Unresolved Count
+     */
+    unresolved_count: number;
 };
 
 /**
@@ -3029,6 +4007,44 @@ export type TestPeerResponse = {
      * User Id
      */
     user_id: string;
+};
+
+/**
+ * TimelineEvent
+ */
+export type TimelineEvent = {
+    /**
+     * Amount Kopeks
+     */
+    amount_kopeks?: number | null;
+    /**
+     * At Utc
+     */
+    at_utc: string | null;
+    /**
+     * Evidence Source
+     */
+    evidence_source: 'billing_payments' | 'audit_events';
+    /**
+     * Kind
+     */
+    kind?: string | null;
+    /**
+     * Payment Id
+     */
+    payment_id?: string | null;
+    /**
+     * Period End Utc
+     */
+    period_end_utc?: string | null;
+    /**
+     * Target Period End Utc
+     */
+    target_period_end_utc?: string | null;
+    /**
+     * Type
+     */
+    type: string;
 };
 
 /**
@@ -3671,6 +4687,62 @@ export type HealthDbHealthDbGetResponses = {
     200: unknown;
 };
 
+export type AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostData = {
+    body: EarnedQuantityRequest;
+    headers: {
+        /**
+         * Idempotency-Key
+         */
+        'Idempotency-Key': string;
+    };
+    path?: never;
+    query?: never;
+    url: '/v2/account/billing/earned-quantity';
+};
+
+export type AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostError = AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostErrors[keyof AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostErrors];
+
+export type AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostResponses = {
+    /**
+     * Successful Response
+     */
+    202: EarnedQuantityResponse;
+};
+
+export type AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostResponse = AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostResponses[keyof AccountBillingEarnedQuantityV2AccountBillingEarnedQuantityPostResponses];
+
+export type AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutData = {
+    body: EarnedRetirementRequest;
+    path?: never;
+    query?: never;
+    url: '/v2/account/billing/earned-retirements';
+};
+
+export type AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutError = AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutErrors[keyof AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutErrors];
+
+export type AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutResponses = {
+    /**
+     * Successful Response
+     */
+    200: EarnedRetirementResponse;
+};
+
+export type AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutResponse = AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutResponses[keyof AccountBillingEarnedRetirementsV2AccountBillingEarnedRetirementsPutResponses];
+
 export type AccountBillingPaymentsV2AccountBillingPaymentsGetData = {
     body?: never;
     path?: never;
@@ -4311,6 +5383,463 @@ export type AccountSupportMessageV2AccountSupportMessagePostResponses = {
 
 export type AccountSupportMessageV2AccountSupportMessagePostResponse = AccountSupportMessageV2AccountSupportMessagePostResponses[keyof AccountSupportMessageV2AccountSupportMessagePostResponses];
 
+export type AccountsV2AdminBillingAccountsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Scope
+         */
+        scope?: 'commercial' | 'review' | 'all';
+        /**
+         * Status
+         */
+        status?: 'all' | 'trial' | 'active_paid' | 'past_due' | 'expired';
+        /**
+         * Query
+         */
+        query?: string;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v2/admin/billing/accounts';
+};
+
+export type AccountsV2AdminBillingAccountsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AccountsV2AdminBillingAccountsGetError = AccountsV2AdminBillingAccountsGetErrors[keyof AccountsV2AdminBillingAccountsGetErrors];
+
+export type AccountsV2AdminBillingAccountsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountsResponse;
+};
+
+export type AccountsV2AdminBillingAccountsGetResponse = AccountsV2AdminBillingAccountsGetResponses[keyof AccountsV2AdminBillingAccountsGetResponses];
+
+export type AccountDetailV2AdminBillingAccountsAccountIdGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Account Id
+         */
+        account_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/v2/admin/billing/accounts/{account_id}';
+};
+
+export type AccountDetailV2AdminBillingAccountsAccountIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AccountDetailV2AdminBillingAccountsAccountIdGetError = AccountDetailV2AdminBillingAccountsAccountIdGetErrors[keyof AccountDetailV2AdminBillingAccountsAccountIdGetErrors];
+
+export type AccountDetailV2AdminBillingAccountsAccountIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: AccountDetailResponse;
+};
+
+export type AccountDetailV2AdminBillingAccountsAccountIdGetResponse = AccountDetailV2AdminBillingAccountsAccountIdGetResponses[keyof AccountDetailV2AdminBillingAccountsAccountIdGetResponses];
+
+export type OverviewV2AdminBillingOverviewGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        days?: LookbackDays;
+        /**
+         * Scope
+         */
+        scope?: 'commercial' | 'review' | 'all';
+    };
+    url: '/v2/admin/billing/overview';
+};
+
+export type OverviewV2AdminBillingOverviewGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type OverviewV2AdminBillingOverviewGetError = OverviewV2AdminBillingOverviewGetErrors[keyof OverviewV2AdminBillingOverviewGetErrors];
+
+export type OverviewV2AdminBillingOverviewGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: Overview;
+};
+
+export type OverviewV2AdminBillingOverviewGetResponse = OverviewV2AdminBillingOverviewGetResponses[keyof OverviewV2AdminBillingOverviewGetResponses];
+
+export type PaymentsV2AdminBillingPaymentsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        days?: LookbackDays;
+        /**
+         * Scope
+         */
+        scope?: 'commercial' | 'review' | 'all';
+        /**
+         * Status
+         */
+        status?: 'all' | 'created' | 'pending' | 'succeeded' | 'canceled';
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
+    url: '/v2/admin/billing/payments';
+};
+
+export type PaymentsV2AdminBillingPaymentsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PaymentsV2AdminBillingPaymentsGetError = PaymentsV2AdminBillingPaymentsGetErrors[keyof PaymentsV2AdminBillingPaymentsGetErrors];
+
+export type PaymentsV2AdminBillingPaymentsGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PaymentsResponse;
+};
+
+export type PaymentsV2AdminBillingPaymentsGetResponse = PaymentsV2AdminBillingPaymentsGetResponses[keyof PaymentsV2AdminBillingPaymentsGetResponses];
+
+export type HistoryV2AdminBroadcastsGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+    };
+    url: '/v2/admin/broadcasts';
+};
+
+export type HistoryV2AdminBroadcastsGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type HistoryV2AdminBroadcastsGetError = HistoryV2AdminBroadcastsGetErrors[keyof HistoryV2AdminBroadcastsGetErrors];
+
+export type HistoryV2AdminBroadcastsGetResponses = {
+    /**
+     * Response History V2 Admin Broadcasts Get
+     *
+     * Successful Response
+     */
+    200: Array<DraftSummary>;
+};
+
+export type HistoryV2AdminBroadcastsGetResponse = HistoryV2AdminBroadcastsGetResponses[keyof HistoryV2AdminBroadcastsGetResponses];
+
+export type DraftV2AdminBroadcastsPostData = {
+    body: Compose;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v2/admin/broadcasts';
+};
+
+export type DraftV2AdminBroadcastsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DraftV2AdminBroadcastsPostError = DraftV2AdminBroadcastsPostErrors[keyof DraftV2AdminBroadcastsPostErrors];
+
+export type DraftV2AdminBroadcastsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftSummary;
+};
+
+export type DraftV2AdminBroadcastsPostResponse = DraftV2AdminBroadcastsPostResponses[keyof DraftV2AdminBroadcastsPostResponses];
+
+export type PreviewV2AdminBroadcastsPreviewPostData = {
+    body: Compose;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v2/admin/broadcasts/preview';
+};
+
+export type PreviewV2AdminBroadcastsPreviewPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PreviewV2AdminBroadcastsPreviewPostError = PreviewV2AdminBroadcastsPreviewPostErrors[keyof PreviewV2AdminBroadcastsPreviewPostErrors];
+
+export type PreviewV2AdminBroadcastsPreviewPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: ComposePreview;
+};
+
+export type PreviewV2AdminBroadcastsPreviewPostResponse = PreviewV2AdminBroadcastsPreviewPostResponses[keyof PreviewV2AdminBroadcastsPreviewPostResponses];
+
+export type DetailV2AdminBroadcastsCampaignIdGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Campaign Id
+         */
+        campaign_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/broadcasts/{campaign_id}';
+};
+
+export type DetailV2AdminBroadcastsCampaignIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DetailV2AdminBroadcastsCampaignIdGetError = DetailV2AdminBroadcastsCampaignIdGetErrors[keyof DetailV2AdminBroadcastsCampaignIdGetErrors];
+
+export type DetailV2AdminBroadcastsCampaignIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftSummary;
+};
+
+export type DetailV2AdminBroadcastsCampaignIdGetResponse = DetailV2AdminBroadcastsCampaignIdGetResponses[keyof DetailV2AdminBroadcastsCampaignIdGetResponses];
+
+export type PauseV2AdminBroadcastsCampaignIdPausePostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Campaign Id
+         */
+        campaign_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/broadcasts/{campaign_id}/pause';
+};
+
+export type PauseV2AdminBroadcastsCampaignIdPausePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PauseV2AdminBroadcastsCampaignIdPausePostError = PauseV2AdminBroadcastsCampaignIdPausePostErrors[keyof PauseV2AdminBroadcastsCampaignIdPausePostErrors];
+
+export type PauseV2AdminBroadcastsCampaignIdPausePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftSummary;
+};
+
+export type PauseV2AdminBroadcastsCampaignIdPausePostResponse = PauseV2AdminBroadcastsCampaignIdPausePostResponses[keyof PauseV2AdminBroadcastsCampaignIdPausePostResponses];
+
+export type ResumeV2AdminBroadcastsCampaignIdResumePostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Campaign Id
+         */
+        campaign_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/broadcasts/{campaign_id}/resume';
+};
+
+export type ResumeV2AdminBroadcastsCampaignIdResumePostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ResumeV2AdminBroadcastsCampaignIdResumePostError = ResumeV2AdminBroadcastsCampaignIdResumePostErrors[keyof ResumeV2AdminBroadcastsCampaignIdResumePostErrors];
+
+export type ResumeV2AdminBroadcastsCampaignIdResumePostResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftSummary;
+};
+
+export type ResumeV2AdminBroadcastsCampaignIdResumePostResponse = ResumeV2AdminBroadcastsCampaignIdResumePostResponses[keyof ResumeV2AdminBroadcastsCampaignIdResumePostResponses];
+
+export type SendV2AdminBroadcastsCampaignIdSendPostData = {
+    body: ConfirmRequest;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Campaign Id
+         */
+        campaign_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/broadcasts/{campaign_id}/send';
+};
+
+export type SendV2AdminBroadcastsCampaignIdSendPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type SendV2AdminBroadcastsCampaignIdSendPostError = SendV2AdminBroadcastsCampaignIdSendPostErrors[keyof SendV2AdminBroadcastsCampaignIdSendPostErrors];
+
+export type SendV2AdminBroadcastsCampaignIdSendPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: DraftSummary;
+};
+
+export type SendV2AdminBroadcastsCampaignIdSendPostResponse = SendV2AdminBroadcastsCampaignIdSendPostResponses[keyof SendV2AdminBroadcastsCampaignIdSendPostResponses];
+
+export type TestSendV2AdminBroadcastsCampaignIdTestPostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Campaign Id
+         */
+        campaign_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/broadcasts/{campaign_id}/test';
+};
+
+export type TestSendV2AdminBroadcastsCampaignIdTestPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type TestSendV2AdminBroadcastsCampaignIdTestPostError = TestSendV2AdminBroadcastsCampaignIdTestPostErrors[keyof TestSendV2AdminBroadcastsCampaignIdTestPostErrors];
+
+export type TestSendV2AdminBroadcastsCampaignIdTestPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
 export type AdminListBulkInvitesV2AdminBulkInvitesGetData = {
     body?: never;
     headers?: {
@@ -4410,6 +5939,107 @@ export type AdminRevokeBulkInviteV2AdminBulkInvitesCampaignIdRevokePostResponses
 };
 
 export type AdminRevokeBulkInviteV2AdminBulkInvitesCampaignIdRevokePostResponse = AdminRevokeBulkInviteV2AdminBulkInvitesCampaignIdRevokePostResponses[keyof AdminRevokeBulkInviteV2AdminBulkInvitesCampaignIdRevokePostResponses];
+
+export type CreateV2AdminDiagnosticsPostData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query?: never;
+    url: '/v2/admin/diagnostics';
+};
+
+export type CreateV2AdminDiagnosticsPostErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type CreateV2AdminDiagnosticsPostError = CreateV2AdminDiagnosticsPostErrors[keyof CreateV2AdminDiagnosticsPostErrors];
+
+export type CreateV2AdminDiagnosticsPostResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPublic;
+};
+
+export type CreateV2AdminDiagnosticsPostResponse = CreateV2AdminDiagnosticsPostResponses[keyof CreateV2AdminDiagnosticsPostResponses];
+
+export type StatusV2AdminDiagnosticsRequestIdGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/diagnostics/{request_id}';
+};
+
+export type StatusV2AdminDiagnosticsRequestIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type StatusV2AdminDiagnosticsRequestIdGetError = StatusV2AdminDiagnosticsRequestIdGetErrors[keyof StatusV2AdminDiagnosticsRequestIdGetErrors];
+
+export type StatusV2AdminDiagnosticsRequestIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: JobPublic;
+};
+
+export type StatusV2AdminDiagnosticsRequestIdGetResponse = StatusV2AdminDiagnosticsRequestIdGetResponses[keyof StatusV2AdminDiagnosticsRequestIdGetResponses];
+
+export type DownloadV2AdminDiagnosticsRequestIdDownloadGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * Request Id
+         */
+        request_id: string;
+    };
+    query?: never;
+    url: '/v2/admin/diagnostics/{request_id}/download';
+};
+
+export type DownloadV2AdminDiagnosticsRequestIdDownloadGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DownloadV2AdminDiagnosticsRequestIdDownloadGetError = DownloadV2AdminDiagnosticsRequestIdDownloadGetErrors[keyof DownloadV2AdminDiagnosticsRequestIdDownloadGetErrors];
+
+export type DownloadV2AdminDiagnosticsRequestIdDownloadGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type AdminCreateConfigurationV2AdminGrantsGrantIdConfigurationsPostData = {
     body: AdminConfigurationCreateRequest;
