@@ -1,38 +1,39 @@
 import type { AccountDetailResponse } from '@wg-paid/api/billing';
 import { PersonalMailStatus } from '../../components/PersonalMailCounts';
-import { time } from './billingDomain';
+import { billingPresentation } from './billingDomain';
 import styles from './Billing.module.css';
 
 export function BillingAccountEvidence({ data }: { data: AccountDetailResponse }) {
+  const { t, time, locale } = billingPresentation();
   return <>
     {data.referral_audit || data.referral_audit_truncated ? <details>
-      <summary>Реферальная история</summary>
-      {data.referral_audit_truncated ? <p role="status">Реферальная история ограничена.</p> : null}
-      {!data.referral_audit?.length ? <p>Нет записей в ответе.</p> : <ul>{data.referral_audit.map(row =>
+      <summary>{t("Реферальная история", "Referral history")}</summary>
+      {data.referral_audit_truncated ? <p role="status">{t("Реферальная история ограничена.", "Referral history is limited.")}</p> : null}
+      {!data.referral_audit?.length ? <p>{t("Нет записей в ответе.", "No records in this response.")}</p> : <ul>{data.referral_audit.map(row =>
         <li key={row.invite_id}>
-          <strong>{row.invitee_display_name?.trim() || 'Пользователь без имени'}</strong>
+          <strong>{row.invitee_display_name?.trim() || t("Пользователь без имени", "Unnamed user")}</strong>
           <dl className={styles.fields}>
-            <div><dt>Выдано / регистрация</dt><dd>{time(row.issued_at)} / {time(row.registered_at)}</dd></div>
-            <div><dt>Начислено / использовано</dt><dd>{time(row.earned_at)} / {time(row.consumed_at)}</dd></div>
-            <div><dt>Период</dt><dd>{time(row.period_start)} — {time(row.period_end)}</dd></div>
+            <div><dt>{t("Выдано / регистрация", "Issued / registered")}</dt><dd>{time(row.issued_at)} / {time(row.registered_at)}</dd></div>
+            <div><dt>{t("Начислено / использовано", "Earned / used")}</dt><dd>{time(row.earned_at)} / {time(row.consumed_at)}</dd></div>
+            <div><dt>{t("Период", "Period")}</dt><dd>{time(row.period_start)} — {time(row.period_end)}</dd></div>
             <div><dt>Invite ID</dt><dd>{row.invite_id}</dd></div>
-            {row.qualifying_payment_id ? <div><dt>Подтверждающий платёж</dt><dd>{row.qualifying_payment_id}</dd></div> : null}
+            {row.qualifying_payment_id ? <div><dt>{t("Подтверждающий платёж", "Qualifying payment")}</dt><dd>{row.qualifying_payment_id}</dd></div> : null}
             {row.grant_id ? <div><dt>Grant ID</dt><dd>{row.grant_id}</dd></div> : null}
           </dl>
         </li>)}</ul>}
     </details> : null}
     {data.personal_mail || data.personal_mail_truncated ? <details>
-      <summary>Персональная почта</summary>
-      <p>Принятие SMTP не подтверждает доставку или прочтение.</p>
-      {data.personal_mail_truncated ? <p role="status">Список персональной почты ограничен.</p> : null}
-      {!data.personal_mail?.length ? <p>Нет записей в ответе.</p> : <ul>{data.personal_mail.map((row, index) =>
+      <summary>{t("Персональная почта", "Personal mail")}</summary>
+      <p>{t("Принятие SMTP не подтверждает доставку или прочтение.", "SMTP acceptance does not confirm delivery or reading.")}</p>
+      {data.personal_mail_truncated ? <p role="status">{t("Список персональной почты ограничен.", "Personal mail records are limited.")}</p> : null}
+      {!data.personal_mail?.length ? <p>{t("Нет записей в ответе.", "No records in this response.")}</p> : <ul>{data.personal_mail.map((row, index) =>
         <li key={index}>
-          <strong><PersonalMailStatus kind={row.kind} state={row.state} ru /></strong>
+          <strong><PersonalMailStatus kind={row.kind} state={row.state} ru={locale === 'ru'} /></strong>
           <dl className={styles.fields}>
-            <div><dt>Попытки</dt><dd>{row.attempt_count}</dd></div>
-            <div><dt>Создано / взято / завершено</dt><dd>{time(row.created_at)} / {time(row.claimed_at)} / {time(row.completed_at)}</dd></div>
-            {row.error_code ? <div><dt>Код ошибки</dt><dd>{row.error_code}</dd></div> : null}
-            {row.boundary_at ? <div><dt>Граница</dt><dd>{time(row.boundary_at)}</dd></div> : null}
+            <div><dt>{t("Попытки", "Attempts")}</dt><dd>{row.attempt_count}</dd></div>
+            <div><dt>{t("Создано / взято / завершено", "Created / claimed / completed")}</dt><dd>{time(row.created_at)} / {time(row.claimed_at)} / {time(row.completed_at)}</dd></div>
+            {row.error_code ? <div><dt>{t("Код ошибки", "Error code")}</dt><dd>{row.error_code}</dd></div> : null}
+            {row.boundary_at ? <div><dt>{t("Граница", "Boundary")}</dt><dd>{time(row.boundary_at)}</dd></div> : null}
             {row.grant_id ? <div><dt>Grant ID</dt><dd>{row.grant_id}</dd></div> : null}
           </dl>
         </li>)}</ul>}

@@ -1,3 +1,4 @@
+import { helpHighlightClass } from '@wg-paid/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { arrow, autoUpdate, flip, FloatingArrow, FloatingFocusManager, FloatingPortal, offset, shift, size, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { useLocale } from '../../i18n/localeContext';
@@ -44,7 +45,7 @@ export function HelpCard({ step, anchor, mode, intro, index, total, onBack, onNe
       setSettled(true); void update(); return;
     }
     refs.setReference(anchor.element);
-    anchor.element.classList.add(styles.highlight!);
+    anchor.element.classList.add(helpHighlightClass);
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const rect = anchor.element.getBoundingClientRect();
     const height = window.visualViewport?.height ?? window.innerHeight;
@@ -55,7 +56,7 @@ export function HelpCard({ step, anchor, mode, intro, index, total, onBack, onNe
       if (!fitsAbove && !fitsBelow) window.scrollBy?.({ top: rect.top - Math.max(16, (height * 0.55 - 24 - rect.height) / 2), behavior: reduced ? 'auto' : 'smooth' });
     } else if (rect.top < 16 || rect.bottom > height - 180) anchor.element.scrollIntoView?.({ block: 'center', behavior: reduced ? 'auto' : 'smooth' });
     const timer = window.setTimeout(() => { setSettled(true); void update(); }, reduced ? 0 : 300);
-    return () => { window.clearTimeout(timer); anchor.element.classList.remove(styles.highlight!); };
+    return () => { window.clearTimeout(timer); anchor.element.classList.remove(helpHighlightClass); };
   }, [anchor.element, anchor.informational, refs, update]);
   useEffect(() => {
     window.addEventListener('resize', updateViewport); window.visualViewport?.addEventListener('resize', updateViewport); window.visualViewport?.addEventListener('scroll', updateViewport);

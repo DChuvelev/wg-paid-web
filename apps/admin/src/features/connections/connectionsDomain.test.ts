@@ -5,6 +5,7 @@ import {
   configurationName,
   formatByteRate,
   formatBytes,
+  formatSelectorAge,
   formatTimestamp,
   groupRuntimeConnections,
   filterRuntimeConnections,
@@ -170,4 +171,19 @@ test('filters Campaign + WG + Now + cs3 and search before grouping while preserv
   expect(groups[0]?.configurations[0]).toMatchObject({ totalRows: 2, rows: [campaignRow] });
   expect(activeRowsForSelector(visible, 'cs3')).toEqual([campaignRow]);
   expect(filterRuntimeConnections(rows, { ...filters, search: 'missing' })).toEqual([]);
+});
+
+test.each([
+  [0, '0 секунд', '0 seconds'],
+  [45, '45 секунд', '45 seconds'],
+  [740, '12 минут', '12 minutes'],
+  [8100, '2 часа 15 минут', '2 hours 15 minutes'],
+  [97200, '1 день 3 часа', '1 day 3 hours']
+])('formats selector age %i in Russian and English', (age, ru, en) => {
+  expect(formatSelectorAge(age, 'ru')).toBe(ru);
+  expect(formatSelectorAge(age, 'en')).toBe(en);
+});
+
+test('omits missing and invalid selector age', () => {
+  for (const age of [null, undefined, -1, Number.NaN]) expect(formatSelectorAge(age, 'ru')).toBeNull();
 });

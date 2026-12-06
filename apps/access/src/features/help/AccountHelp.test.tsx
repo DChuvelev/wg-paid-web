@@ -1,3 +1,4 @@
+import { helpHighlightClass } from '@wg-paid/ui';
 import { StrictMode } from 'react';
 import { readFileSync } from 'node:fs';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -93,6 +94,8 @@ test('P33 completion receives the revised tour once and the contextual backdrop 
   const stylesheet = document.createElement('style');
   const helpCss = readFileSync('apps/access/src/features/help/Help.module.css', 'utf8');
   stylesheet.textContent = helpCss.replace(/\.([a-zA-Z][\w-]*)/g, (selector, name: string) => styles[name] ? `.${styles[name]}` : selector);
+  stylesheet.textContent += readFileSync('packages/ui/src/HelpHighlight.module.css', 'utf8')
+    .replace(/\.highlight\b/g, `.${helpHighlightClass}`);
   document.head.append(stylesheet);
   try {
   localStorage.setItem(helpStorageKey('synthetic-user'), JSON.stringify({ schema: 1, initial: { revision: 1, status: 'completed' }, discoveries: {} }));
@@ -108,6 +111,9 @@ test('P33 completion receives the revised tour once and the contextual backdrop 
   const dim = Number(getComputedStyle(backdrop!).backgroundColor.match(/,\s*([\d.]+)\)$/)?.[1]);
   expect(dim).toBeGreaterThanOrEqual(0.55); expect(dim).toBeLessThanOrEqual(0.60);
   expect(Number(getComputedStyle(target.parentElement!).zIndex)).toBeGreaterThan(Number(getComputedStyle(backdrop!).zIndex));
+  expect(getComputedStyle(target.parentElement!).backgroundColor).toBe('rgb(255, 255, 255)');
+  expect(getComputedStyle(target.parentElement!).boxShadow).toContain('0 0 0 3px #fff');
+  expect(getComputedStyle(target.parentElement!).padding).toBe('');
   expect(Number(getComputedStyle(card).zIndex)).toBeGreaterThan(Number(getComputedStyle(backdrop!).zIndex));
   expect(getComputedStyle(card).overflowY).toBe('auto');
   const clicked = vi.fn(); target.addEventListener('click', clicked); fireEvent.click(target); expect(clicked).toHaveBeenCalledOnce();

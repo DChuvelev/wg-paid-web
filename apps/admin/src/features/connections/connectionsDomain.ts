@@ -1,3 +1,4 @@
+import type { AdminLocale } from '../../lib/adminLocale';
 import type { AdminRuntimeConnectionRow } from '@wg-paid/api';
 import { matchesInvitationSource, type InvitationSourceFilter } from '../invitationSources/invitationSourceDomain';
 
@@ -66,6 +67,21 @@ export function formatTimestamp(value: string | null) {
   if (!value) return '—';
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+}
+
+const durationUnits = [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]] as const;
+
+export function formatSelectorAge(seconds: number | null | undefined, locale: AdminLocale) {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return null;
+  const total = Math.floor(seconds);
+  const index = durationUnits.findIndex(([, size]) => Math.max(1, total) >= size);
+  const [unit, size] = durationUnits[index]!;
+  const format = (count: number, unit: typeof durationUnits[number][0]) =>
+    new Intl.NumberFormat(locale, { style: 'unit', unit, unitDisplay: 'long' }).format(count);
+  const value = format(Math.floor(total / size), unit);
+  const next = index < 2 ? durationUnits[index + 1] : undefined;
+  const remainder = next ? Math.floor((total % size) / next[1]) : 0;
+  return next && remainder ? `${value} ${format(remainder, next[0])}` : value;
 }
 
 export function configurationName(configuration: Pick<RuntimeConfigurationGroup, 'label' | 'ordinal'>) {

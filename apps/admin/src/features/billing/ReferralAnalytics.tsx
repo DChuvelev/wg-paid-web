@@ -1,34 +1,33 @@
 import type { Overview } from '@wg-paid/api/billing';
-import { time } from './billingDomain';
+import { billingPresentation, utcDay } from './billingDomain';
 import styles from './Billing.module.css';
 
-const phaseLabel = { before: 'До запуска', after: 'После запуска', mixed: 'Неделя запуска' };
-const utcDay = (value: string) => new Date(value).toLocaleDateString('ru-RU', { timeZone: 'UTC' });
-
 export function ReferralAnalytics({ data }: { data: NonNullable<Overview['referral_analytics']> }) {
+  const { t, time, locale } = billingPresentation();
+  const phaseLabel = { before: t('До запуска', 'Before launch'), after: t('После запуска', 'After launch'), mixed: t('Неделя запуска', 'Launch week') };
   const scale = Math.max(1, ...data.first_payment_weeks.map(week => week.first_full_paid_accounts));
-  const conversion = data.qualified_conversion === null ? 'Нет данных'
-    : new Intl.NumberFormat('ru-RU', { style: 'percent', maximumFractionDigits: 2 }).format(data.qualified_conversion);
+  const conversion = data.qualified_conversion === null ? t("Нет данных", "Unavailable")
+    : new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 2 }).format(data.qualified_conversion);
 
-  return <section aria-label="Реферальная программа">
-    <h3>Реферальная программа</h3>
-    <p>{data.activated_at ? `Когорта с запуска: ${time(data.activated_at)}. Период просмотра Billing на эти итоги не влияет.`
-      : 'Программа ещё не запущена.'} {data.awards_enabled ? 'Начисления включены.' : 'Начисления выключены.'}</p>
+  return <section aria-label={t("Реферальная программа", "Referral program")}>
+    <h3>{t("Реферальная программа", "Referral program")}</h3>
+    <p>{data.activated_at ? t(`Когорта с запуска: ${time(data.activated_at)}. Период просмотра Billing на эти итоги не влияет.`, `Cohort since launch: ${time(data.activated_at)}. The Billing lookback does not affect these totals.`)
+      : t("Программа ещё не запущена.", "The program has not launched.")} {data.awards_enabled ? t("Начисления включены.", "Awards enabled.") : t("Начисления выключены.", "Awards disabled.")}</p>
     <dl className={styles.metrics}>
-      <div><dt>Регистрации / первые полные платежи</dt><dd>{data.registered} / {data.qualified_first_payments}</dd></div>
-      <div><dt>Конверсия</dt><dd>{data.activated_at ? conversion : 'Нет данных'}</dd></div>
-      <div><dt>Месяцы начислены / использованы / доступны</dt><dd>{data.earned_months} / {data.consumed_months} / {data.available_months}</dd></div>
+      <div><dt>{t("Регистрации / первые полные платежи", "Registrations / first full payments")}</dt><dd>{data.registered} / {data.qualified_first_payments}</dd></div>
+      <div><dt>{t("Конверсия", "Conversion")}</dt><dd>{data.activated_at ? conversion : t("Нет данных", "Unavailable")}</dd></div>
+      <div><dt>{t("Месяцы начислены / использованы / доступны", "Months earned / used / available")}</dt><dd>{data.earned_months} / {data.consumed_months} / {data.available_months}</dd></div>
     </dl>
-    <h4>Первые полные платежи по неделям UTC</h4>
+    <h4>{t("Первые полные платежи по неделям UTC", "First full payments by UTC week")}</h4>
     <ul className={styles.weekChart}>{data.first_payment_weeks.map(week =>
       <li key={week.start_utc}>
-        <span>{utcDay(week.start_utc)} – {utcDay(week.end_utc)} · {phaseLabel[week.phase]}{week.complete ? '' : ' · неполная неделя'}</span>
+        <span>{utcDay(week.start_utc, locale)} – {utcDay(week.end_utc, locale)} · {phaseLabel[week.phase]}{week.complete ? '' : t(" · неполная неделя", " · incomplete week")}</span>
         <span className={styles.weekBar} data-phase={week.phase} aria-hidden="true">
           <span style={{ width: `${100 * week.first_full_paid_accounts / scale}%` }} />
         </span>
         <strong>{week.first_full_paid_accounts}</strong>
       </li>
     )}</ul>
-    <p>Исключено из графика из-за неоднозначной истории платежей: {data.unclassified_payment_accounts}.</p>
+    <p>{t("Исключено из графика из-за неоднозначной истории платежей:", "Excluded from the chart because of ambiguous payment history:")} {data.unclassified_payment_accounts}.</p>
   </section>;
 }

@@ -15,3 +15,11 @@ test('timeline is stable newest-first, null last; unknown types preserved and re
   expect(eventLabel('future_event')).toBe('future_event');
   expect(eventLabel('reminder_smtp_accepted')).toContain('не подтверждены'); expect(eventLabel('reminder_link_used')).toContain('не доказывает');
 });
+
+test('formats timestamps in UTC with localized dates and 24-hour time', () => {
+  const instant = '2026-12-05T17:22:54+05:00';
+  expect(time(instant, 'ru')).toBe('05.12.2026 12:22 UTC');
+  expect(time(instant, 'en')).toBe('05 Dec 2026 12:22 UTC');
+  expect(time('2026-12-06T00:02:54+03:00', 'ru')).toBe('05.12.2026 21:02 UTC');
+  expect(time('2026-12-05T00:00:00Z', 'en')).toBe('05 Dec 2026 00:00 UTC');
+});
