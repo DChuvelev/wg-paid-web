@@ -18,10 +18,12 @@ export function ReferralAnalytics({ data }: { data: NonNullable<Overview['referr
       <div><dt>{t("Конверсия", "Conversion")}</dt><dd>{data.activated_at ? conversion : t("Нет данных", "Unavailable")}</dd></div>
       <div><dt>{t("Месяцы начислены / использованы / доступны", "Months earned / used / available")}</dt><dd>{data.earned_months} / {data.consumed_months} / {data.available_months}</dd></div>
     </dl>
-    <h4>{t("Первые полные платежи по неделям UTC", "First full payments by UTC week")}</h4>
+    <h4 className={styles.weekChartTitle}>{t("Первые полные платежи по неделям UTC", "First full payments by UTC week")}</h4>
     <ul className={styles.weekChart}>{data.first_payment_weeks.map(week =>
       <li key={week.start_utc}>
-        <span>{utcDay(week.start_utc, locale)} – {utcDay(week.end_utc, locale)} · {phaseLabel[week.phase]}{week.complete ? '' : t(" · неполная неделя", " · incomplete week")}</span>
+        <span>
+          <span className={styles.weekDates}><time dateTime={week.start_utc}>{utcDay(week.start_utc, locale)}</time> – <time dateTime={week.end_utc}>{utcDay(week.end_utc, locale)}</time></span>
+          {' · '}{phaseLabel[week.phase]}{week.complete ? '' : t(" · неполная неделя", " · incomplete week")}</span>
         <span className={styles.weekBar} data-phase={week.phase} aria-hidden="true">
           <span style={{ width: `${100 * week.first_full_paid_accounts / scale}%` }} />
         </span>

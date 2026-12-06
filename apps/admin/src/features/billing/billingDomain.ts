@@ -1,4 +1,4 @@
-import { adminLocale, localizedText, type AdminLocale } from '../../lib/adminLocale';
+import { defaultAdminLocale, localizedText, type AdminLocale } from '../../lib/adminLocale';
 import type { TimelineEvent } from '@wg-paid/api/billing';
 const englishMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -25,7 +25,7 @@ export function utcDay(value: string, locale: AdminLocale) {
 
 export function money(value: number | null | undefined, currency = 'RUB', locale: AdminLocale = 'ru') {
   if (value == null || !Number.isSafeInteger(value)) return locale === 'ru' ? 'Нет данных' : 'Unavailable';
-  return `${(value / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+  return `${(value / 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 }
 
 export function time(value: string | null | undefined, locale: AdminLocale = 'ru') {
@@ -54,8 +54,7 @@ export function billingLabel(value: string | null | undefined, locale: AdminLoca
   return billingLabels.get(value)?.[locale === 'ru' ? 0 : 1] ?? value;
 }
 
-export function billingPresentation() {
-  const locale = adminLocale();
+export function billingPresentation(locale: AdminLocale = defaultAdminLocale) {
   return {
     locale, t: localizedText(locale),
     time: (value: string | null | undefined) => time(value, locale),

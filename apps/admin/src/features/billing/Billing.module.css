@@ -20,13 +20,45 @@
 
 .panel { flex: 1; overflow-y: auto; }
 
-.weekChart { list-style: none; padding: 0; display: grid; gap: .35rem; }
-.weekChart li { display: grid; grid-template-columns: minmax(12rem, 1fr) minmax(2rem, 1fr) auto; gap: .5rem; align-items: center; }
-.weekBar { display: block; min-width: 1rem; }
-.weekBar span { display: block; height: .55rem; background: currentColor; border-radius: .2rem; }
-.weekBar[data-phase='before'] { opacity: .45; }
-.weekBar[data-phase='mixed'] { color: #a87416; }
+.weekChartTitle { margin-block: .9rem .35rem; }
+.weekChart {
+  --week-columns: minmax(0, 1.65fr) minmax(2.5rem, 1fr) max-content;
+  display: grid;
+  grid-template-columns: var(--week-columns);
+  gap: .15rem .5rem;
+  max-inline-size: 55rem;
+  margin-block: 0 .7rem;
+  padding: 0;
+  list-style: none;
+  font-size: .875rem;
+  line-height: 1.25;
+}
+.weekChart li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: var(--week-columns);
+  align-items: center;
+  gap: .5rem;
+}
+@supports (grid-template-columns: subgrid) {
+  .weekChart li { grid-template-columns: subgrid; }
+}
+.weekDates { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.weekChart strong { min-inline-size: 2ch; text-align: end; font-variant-numeric: tabular-nums; }
+.weekBar {
+  display: block;
+  background: #e9eff7;
+  border-radius: .2rem;
+  color: #2456a1;
+}
+.weekBar span { display: block; height: .6rem; background: currentColor; border-radius: inherit; }
+.weekBar[data-phase='before'] { color: #536780; }
+.weekBar[data-phase='mixed'] { color: #8c4c0d; }
 @media (max-width: 420px) {
-  .weekChart li { grid-template-columns: 1fr auto; }
-  .weekBar { display: none; }
+  .weekChart {
+    --week-columns: minmax(0, 1fr) 2.5rem max-content;
+    font-size: .8125rem;
+  }
+  .weekChart, .weekChart li { column-gap: .35rem; }
+  .weekDates { white-space: normal; }
 }

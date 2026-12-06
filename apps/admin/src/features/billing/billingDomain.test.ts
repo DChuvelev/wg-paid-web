@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { eventLabel, money, nextOffset, orderedTimeline, time } from './billingDomain';
+import { billingPresentation, eventLabel, money, nextOffset, orderedTimeline, time } from './billingDomain';
 test('preserves kopeks, zero and unknown money and dates', () => {
-  for (const [v,expected] of [[0,0],[1,.01],[199,1.99]] as const) expect(money(v)).toBe(`${expected.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} RUB`);
+  for (const [v,expected] of [[0,0],[1,.01],[199,1.99]] as const) expect(money(v)).toBe(`${expected.toLocaleString('ru',{minimumFractionDigits:2,maximumFractionDigits:2})} RUB`);
   expect(money(null)).toBe('Нет данных'); expect(money(undefined)).toBe('Нет данных'); expect(time(null)).toBe('Нет данных'); expect(time('invalid')).toBe('Нет данных');
 });
 test('bounds pagination using server has_more', () => {
@@ -22,4 +22,13 @@ test('formats timestamps in UTC with localized dates and 24-hour time', () => {
   expect(time(instant, 'en')).toBe('05 Dec 2026 12:22 UTC');
   expect(time('2026-12-06T00:02:54+03:00', 'ru')).toBe('05.12.2026 21:02 UTC');
   expect(time('2026-12-05T00:00:00Z', 'en')).toBe('05 Dec 2026 00:00 UTC');
+});
+
+test('keeps the explicit English presentation available for a future Admin language switch', () => {
+  const english = billingPresentation('en');
+  expect(english.t('К оплате', 'Due')).toBe('Due');
+  expect(english.label('earned')).toBe('earned');
+  expect(english.money(12345)).toBe('123.45 RUB');
+  expect(english.time('2026-12-05T12:22:00Z')).toBe('05 Dec 2026 12:22 UTC');
+  expect(billingPresentation().locale).toBe('ru');
 });

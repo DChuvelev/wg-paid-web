@@ -11,7 +11,6 @@ const overview: Overview = { as_of_utc:at,period_start_utc:at,period_end_utc:at,
 const payments: PaymentsResponse = {as_of_utc:at,scope:'commercial',days:30,status:'all',total:1,limit:50,offset:0,has_more:false,rows:[{payment_id:'00000000-0000-4000-8000-000000000003',billing_account_id:null,user_id:null,email:null,category:'unattributed',kind:'future_kind',status:'succeeded',provider_status:'succeeded',amount_kopeks:199,currency:'RUB',quantity_before:0,quantity_after:1,created_at_utc:at,succeeded_at_utc:at,target_period_start_utc:null,target_period_end_utc:null}]};
 function mount(expire = vi.fn()) { const client = new QueryClient({ defaultOptions:{queries:{retry:false}} });const view=render(<QueryClientProvider client={client}><BillingPanel onSessionExpired={expire}/></QueryClientProvider>);return {...view,client,expire}; }
 beforeEach(() => {
- vi.spyOn(navigator, 'language', 'get').mockReturnValue('ru-RU');
  vi.mocked(loadBillingOverview).mockResolvedValue(overview);
  vi.mocked(loadBillingAccounts).mockImplementation(async f => ({as_of_utc:at,scope:f.scope ?? 'commercial',total:101,limit:50,offset:f.offset ?? 0,has_more:true,rows:[account]}));
  vi.mocked(loadBillingPayments).mockResolvedValue(payments);
@@ -105,7 +104,7 @@ test('uses server cohort, gross, referral and mail evidence separately from the 
   expect(within(analytics).getByText(/25\s*%/)).toBeVisible();
   expect(within(analytics).getByText(/Неделя запуска.*неполная неделя/)).toBeVisible();
   expect(within(analytics).getByText(/неоднозначной истории платежей: 7/)).toBeVisible();
-  expect(screen.getByText('123.45 RUB')).toBeVisible();
+  expect(screen.getByText('123,45 RUB')).toBeVisible();
   fireEvent.click(await screen.findByRole('button', { name: 'synthetic@example.test' }));
   const detail = await screen.findByRole('region', { name: 'Выбранный аккаунт' });
   fireEvent.click(within(detail).getByText('Реферальная история'));
@@ -153,12 +152,7 @@ test.each([['info', false, -1], ['info', true, 899], ['warning', true, 900], ['c
   }
 );
 
-test.each([
-  ['ru-RU', '05.12.2026 12:22 UTC', 'Статус аккаунта', 'Текущий период', 'оплаченный', 'бонусный', 'пробный', 'бонусный / действует'],
-  ['en-US', '05 Dec 2026 12:22 UTC', 'Account status', 'Current period', 'paid', 'earned', 'trial', 'earned / covered']
-])('localizes dates and period sources in Billing for %s without changing filter values', async (
-  locale, date, status, period, paid, earned, trial, coverage
-) => {
+test.each(['ru-RU', 'en-US'])('keeps Billing in Russian with browser language %s and preserves API filter values', async locale => {
   vi.spyOn(navigator, 'language', 'get').mockReturnValue(locale);
   vi.mocked(loadBillingOverview).mockResolvedValue({
     ...overview, as_of_utc: '2026-12-05T17:22:30+05:00', commercial_active_period_sources: { paid: 2, earned: 1, trial: 3 }
@@ -172,12 +166,46 @@ test.each([
   }};
   vi.mocked(loadBillingAccounts).mockResolvedValue({ as_of_utc: at, scope: 'commercial', total: 1, limit: 50, offset: 0, has_more: false, rows: [row] });
   mount();
-  expect(await screen.findByText(new RegExp(date, 'u'))).toBeVisible();
-  for (const label of [paid, earned, trial]) expect(screen.getByText(`${period} · ${label}`)).toBeVisible();
-  fireEvent.click(screen.getByText(locale === 'ru-RU' ? 'Состояние подписки и напоминания' : 'Subscription and reminders'));
-  expect(screen.getByText(coverage)).toBeVisible();
-  const select = screen.getByLabelText(status);
-  expect(within(select).getByRole('option', { name: trial })).toHaveValue('trial');
+  expect(await screen.findByText('Данные на: 05.12.2026 12:22 UTC')).toBeVisible();
+  for (const label of ['оплаченный', 'бонусный', 'пробный']) expect(screen.getByText(`Текущий период · ${label}`)).toBeVisible();
+  fireEvent.click(screen.getByText('Состояние подписки и напоминания'));
+  expect(screen.getByText('бонусный / действует')).toBeVisible();
+  const select = screen.getByLabelText('Статус аккаунта');
+  expect(within(select).getByRole('option', { name: 'пробный' })).toHaveValue('trial');
   fireEvent.change(select, { target: { value: 'trial' } });
   await waitFor(() => expect(loadBillingAccounts).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'trial' }), expect.any(AbortSignal)));
+});
+
+test('keeps all 12 UTC weeks, counts, phases and the incomplete week in the chart', async () => {
+  const values = [0, 4, 3, 5, 6, 8, 2, 1, 7, 9, 10, 11];
+  const weeks = values.map((value, index) => ({
+    start_utc: new Date(Date.UTC(2026, 8, 14 + index * 7)).toISOString(),
+    end_utc: new Date(Date.UTC(2026, 8, 21 + index * 7)).toISOString(),
+    first_full_paid_accounts: value,
+    phase: index < 5 ? 'before' as const : index === 5 ? 'mixed' as const : 'after' as const,
+    complete: index < 11
+  }));
+  vi.mocked(loadBillingOverview).mockResolvedValue({
+    ...overview,
+    referral_analytics: {
+      activated_at: at, awards_enabled: false, registered: 0, qualified_first_payments: 0,
+      qualified_conversion: null, earned_months: 0, consumed_months: 0, available_months: 0,
+      unclassified_payment_accounts: 0, first_payment_weeks: weeks
+    }
+  });
+  mount();
+  const chart = within(await screen.findByRole('region', { name: 'Реферальная программа' })).getByRole('list');
+  const rows = within(chart).getAllByRole('listitem');
+  expect(rows).toHaveLength(12);
+  for (const [index, row] of rows.entries()) {
+    const week = weeks[index]!;
+    expect(within(row).getByText(String(values[index]))).toBeVisible();
+    expect([...row.querySelectorAll('time')].map(date => date.dateTime)).toEqual([week.start_utc, week.end_utc]);
+    expect(row.querySelector('[data-phase]')).toHaveAttribute('data-phase', week.phase);
+  }
+  expect(rows[0]).toHaveTextContent('14.09.2026 – 21.09.2026 · До запуска');
+  expect(rows[5]).toHaveTextContent('Неделя запуска');
+  expect(rows[11]).toHaveTextContent('После запуска · неполная неделя');
+  expect(rows[0]?.querySelector<HTMLElement>('[data-phase] span')?.style.width).toBe('0%');
+  expect(rows[11]?.querySelector<HTMLElement>('[data-phase] span')?.style.width).toBe('100%');
 });

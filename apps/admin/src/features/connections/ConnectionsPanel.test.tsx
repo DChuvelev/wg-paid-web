@@ -284,19 +284,19 @@ test('catalog keeps five ordered selectors without runtime rows, including missi
     { selector: 3, slot: 's3', interface: 'eth3', ip_state: 'unavailable' }
   ] }));
   renderPanel();
-  const catalog = await screen.findByRole('table', { name: 'Selector catalog' });
+  const catalog = await screen.findByRole('table', { name: 'Каталог селекторов' });
   expect(within(catalog).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['CS1', 'CS2', 'CS3', 'CS4', 'CS5']);
-  expect(within(catalog).getByText('Observed')).toBeInTheDocument();
-  expect(within(catalog).getByText('Stale')).toBeInTheDocument();
-  expect(within(catalog).getAllByText('Unavailable').length).toBeGreaterThan(5);
+  expect(within(catalog).getByText('Наблюдалось')).toBeInTheDocument();
+  expect(within(catalog).getByText('Устарело')).toBeInTheDocument();
+  expect(within(catalog).getAllByText('Нет данных').length).toBeGreaterThan(5);
   expect(screen.queryByRole('table', { name: '' })).toBeNull();
 });
 
 test('old runtime response keeps five unavailable catalog slots', async () => {
   renderPanel();
-  const catalog = await screen.findByRole('table', { name: 'Selector catalog' });
+  const catalog = await screen.findByRole('table', { name: 'Каталог селекторов' });
   expect(within(catalog).getAllByRole('rowheader')).toHaveLength(5);
-  expect(within(catalog).getAllByText('Unavailable')).toHaveLength(20);
+  expect(within(catalog).getAllByText('Нет данных')).toHaveLength(20);
 });
 
 test('catalog staleness overrides observed samples and technical fields disappear on a forbidden refresh', async () => {
@@ -307,8 +307,8 @@ test('catalog staleness overrides observed samples and technical fields disappea
   let reject!: (error: AdminApiError) => void;
   vi.mocked(loadRuntimeConnections).mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
   render(<QueryClientProvider client={client}><ConnectionsPanel active onSessionExpired={vi.fn()} /></QueryClientProvider>);
-  expect(screen.getByText('Selector catalog is stale.')).toBeInTheDocument();
-  expect(screen.getByText('Stale')).toBeInTheDocument();
+  expect(screen.getByText('Данные каталога селекторов устарели.')).toBeInTheDocument();
+  expect(screen.getByText('Устарело')).toBeInTheDocument();
   expect(screen.getByText('198.51.100.1')).toBeInTheDocument();
   reject(new AdminApiError(403));
   await screen.findByText('Unable to load runtime telemetry.');

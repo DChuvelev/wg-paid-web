@@ -1,10 +1,10 @@
 import type { AdminRuntimeConnectionsResponse } from '@wg-paid/api';
-import { adminLocale, localizedText } from '../../lib/adminLocale';
+import { defaultAdminLocale, localizedText } from '../../lib/adminLocale';
 import { formatSelectorAge, formatTimestamp, selectors } from './connectionsDomain';
 import styles from './Connections.module.css';
 
 export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConnectionsResponse }) {
-  const locale = adminLocale();
+  const locale = defaultAdminLocale;
   const t = localizedText(locale);
   const unavailable = t('Нет данных', 'Unavailable');
   const stale = snapshot.selector_catalog_stale === true;
@@ -12,7 +12,7 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
     <h3 id="selector-catalog-title">{t('Каталог селекторов', 'Selector catalog')}</h3>
     {stale ? <p role="status" className={styles.staleWarning}>{t('Данные каталога селекторов устарели.', 'Selector catalog is stale.')}</p> : null}
     {snapshot.selector_catalog_generated_at || snapshot.selector_source_generation ? <p>
-      {formatTimestamp(snapshot.selector_catalog_generated_at ?? null)} · {t('Поколение', 'Generation')} {snapshot.selector_source_generation ?? unavailable}
+      {formatTimestamp(snapshot.selector_catalog_generated_at ?? null, locale)} · {t('Поколение', 'Generation')} {snapshot.selector_source_generation ?? unavailable}
     </p> : null}
     <div className={styles.catalogOverflow}>
       <table aria-labelledby="selector-catalog-title" className={styles.catalogTable}>
@@ -27,7 +27,7 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
             <td>{row?.display_name || unavailable}</td>
             <td>{row?.endpoint_ip || unavailable}{row?.endpoint_ip && row.endpoint_port != null ? <small> · {row.endpoint_port}</small> : null}</td>
             <td>{row?.public_ip || unavailable}</td>
-            <td>{freshness}{row?.ip_observed_at ? <> · {formatTimestamp(row.ip_observed_at)}</> : null}
+            <td>{freshness}{row?.ip_observed_at ? <> · {formatTimestamp(row.ip_observed_at, locale)}</> : null}
               {age ? <> · {age}</> : null}</td>
           </tr>;
         })}</tbody>

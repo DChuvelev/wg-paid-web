@@ -63,10 +63,10 @@ export function formatByteRate(value: number) {
   return formatted === '—' ? formatted : `${formatted}/s`;
 }
 
-export function formatTimestamp(value: string | null) {
+export function formatTimestamp(value: string | null, locale?: AdminLocale) {
   if (!value) return '—';
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
+  return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString(locale);
 }
 
 const durationUnits = [['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]] as const;
