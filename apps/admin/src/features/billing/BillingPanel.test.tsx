@@ -24,7 +24,7 @@ test('defaults, unknown account states, detached ledger, distinct dates and boun
  screen.getByRole('button',{name:'synthetic@example.test'}).focus(); fireEvent.click(screen.getByRole('button',{name:'synthetic@example.test'}));
  const detail=await screen.findByRole('region',{name:'Выбранный аккаунт'});
  expect(loadBillingAccount).toHaveBeenCalledWith(account.billing_account_id,50,expect.any(AbortSignal));
- expect(within(detail).getByText(/не полный реестр/)).toBeVisible();expect(within(detail).getByText(/Evidence напоминаний ограничен/)).toBeVisible();
+ expect(within(detail).getByText(/не полный реестр/)).toBeVisible();expect(within(detail).getByText(/Данные о напоминаниях ограничены/)).toBeVisible();
  expect(within(detail).getByText(/Напоминание принято SMTP/)).toBeVisible();expect(within(detail).getAllByText(/не доказывает причину/)[0]!).toBeVisible();
  fireEvent.click(within(detail).getByRole('button',{name:'Показать до 100 событий'}));await waitFor(()=>expect(loadBillingAccount).toHaveBeenLastCalledWith(account.billing_account_id,100,expect.any(AbortSignal)));
  fireEvent.click(await screen.findByRole('button',{name:'Закрыть сведения'}));expect(screen.getByRole('button',{name:'synthetic@example.test'})).toHaveFocus();
@@ -146,7 +146,7 @@ test.each([['info', false, -1], ['info', true, 899], ['warning', true, 900], ['c
     mount();
     fireEvent.click(await screen.findByRole('button', { name: 'synthetic@example.test' }));
     const detail = await screen.findByRole('region', { name: 'Выбранный аккаунт' });
-    expect(within(detail).getByText(severity.toUpperCase())).toBeVisible();
+    expect(within(detail).getByText({ info: 'Информация', warning: 'Предупреждение', critical: 'Критично' }[severity])).toBeVisible();
     expect(within(detail).getByText(/Неразрешённые: 7 · без привязки: 2/)).toBeVisible();
     expect(within(detail).getByText(new RegExp(`${boundary_age_seconds} с`))).toBeVisible();
   }

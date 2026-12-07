@@ -957,10 +957,24 @@ test('renders the paid next-period projection and updates exact billing-owned re
 
   const changeSelection = within(billing).getByRole('button', { name: 'Change selection' }) as HTMLButtonElement;
   await waitFor(() => expect(changeSelection.disabled).toBe(false));
+  changeSelection.focus();
   fireEvent.click(changeSelection);
-  fireEvent.click(within(billing).getByRole('checkbox', { name: /Laptop/ }));
-  fireEvent.click(within(billing).getByRole('checkbox', { name: 'Device #7' }));
-  fireEvent.click(within(billing).getByRole('button', { name: 'Save scheduled devices' }));
+  let dialog = within(await screen.findByRole('dialog', { name: 'Change selection' }));
+  expect(dialog.getByRole('button', { name: 'Close' })).toHaveFocus();
+  expect(dialog.getByRole('checkbox', { name: /Laptop/ })).not.toBeChecked();
+  expect(dialog.getByRole('checkbox', { name: 'Device #7' })).toBeChecked();
+  fireEvent.click(dialog.getByRole('checkbox', { name: /Laptop/ }));
+  expect(dialog.getByRole('button', { name: 'Save scheduled devices' })).toBeDisabled();
+  fireEvent.click(dialog.getByRole('button', { name: 'Close' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(changeSelection).toHaveFocus();
+  expect(updateBillingPendingRetirements).not.toHaveBeenCalled();
+  fireEvent.click(changeSelection);
+  dialog = within(await screen.findByRole('dialog', { name: 'Change selection' }));
+  expect(dialog.getByRole('checkbox', { name: /Laptop/ })).not.toBeChecked();
+  fireEvent.click(dialog.getByRole('checkbox', { name: /Laptop/ }));
+  fireEvent.click(dialog.getByRole('checkbox', { name: 'Device #7' }));
+  fireEvent.click(dialog.getByRole('button', { name: 'Save scheduled devices' }));
   await waitFor(() => expect(updateBillingPendingRetirements).toHaveBeenCalledWith(['configuration-1']));
   await waitFor(() => expect(loadAccount).toHaveBeenCalledTimes(2));
   await waitFor(() => expect(loadConfigurations).toHaveBeenCalledTimes(2));

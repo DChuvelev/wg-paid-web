@@ -1,3 +1,4 @@
+import { ModalDialog } from '@wg-paid/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AccountMeResponse, BillingPaymentCreateRequest, BillingPaymentSummary, ConfigurationSummary } from '@wg-paid/api';
@@ -341,7 +342,8 @@ export function BillingSection({ account, configurations, onUnauthorized, onEarn
       {payment.isError || history.isError ? <p className={styles.error} role="alert">{t('billingLoadFailed')}</p> : null}
 
       {editingRetirements ? (
-        <div className={styles.retirementEditor}>
+        <ModalDialog title={t('billingEditRetirements')} closeLabel={t('helpClose')}
+          closeDisabled={retirementMutation.isPending} onClose={() => setEditingRetirements(false)}>
           <RetirementPicker
             configurations={billingConfigurations}
             keep
@@ -355,9 +357,10 @@ export function BillingSection({ account, configurations, onUnauthorized, onEarn
             <button type="button" disabled={retirementMutation.isPending || !retirementEditingAllowed || retirementIds.length !== retirementRequired} onClick={() => { if (retirementEditingAllowed) retirementMutation.mutate(retirementIds); }}>{t('billingSaveRetirements')}</button>
             <button className={styles.refresh} type="button" disabled={retirementMutation.isPending} onClick={() => setEditingRetirements(false)}>{t('cancel')}</button>
           </div>
-        </div>
+          {retirementMessage && retirementMutation.isError ? <p className={styles.error} role="alert">{retirementMessage}</p> : null}
+        </ModalDialog>
       ) : null}
-      {retirementMessage ? <p className={retirementMutation.isError ? styles.error : styles.selectionValid} role={retirementMutation.isError ? 'alert' : 'status'}>{retirementMessage}</p> : null}
+      {!editingRetirements && retirementMessage ? <p className={retirementMutation.isError ? styles.error : styles.selectionValid} role={retirementMutation.isError ? 'alert' : 'status'}>{retirementMessage}</p> : null}
 
       </div>
       <details><summary>{t('paymentHistory')}</summary><ul>{history.data?.map((item) => <li key={item.payment_id}>{formatDate(item.created_at)} · {paymentStatus(item.status)} · {money(item.amount_kopeks, item.currency)} · {t('billingPaymentQuantity', { before: configurationQuantity(item.quantity_before, locale), after: configurationQuantity(item.quantity_after, locale) })}</li>)}</ul></details>

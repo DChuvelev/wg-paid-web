@@ -96,20 +96,26 @@ export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelP
   };
 
   return (
-    <section className={`${adminStyles.sectionCard} ${adminStyles.dataPanel}`} id="connections" aria-labelledby="connections-title">
-      <div className={adminStyles.sectionHeading}>
-        <div><p className={adminStyles.eyebrow}>Live operations</p><h2 id="connections-title">Connections</h2></div>
-        {hasRows ? <span className={adminStyles.count}>{snapshot.rows.length}</span> : null}
-      </div>
-
-      {snapshot && !(query.error instanceof AdminApiError && (query.error.status === 401 || query.error.status === 403))
-        ? <SelectorCatalogTable snapshot={snapshot} /> : null}
+    <section className={`${adminStyles.sectionCard} ${adminStyles.dataPanel} ${styles.panel}`} id="connections" aria-labelledby="connections-title">
       <div className={styles.toolbar}>
+        <h2 id="connections-title">Connections</h2>
         <div className={styles.viewToggle} role="group" aria-label="Connections presentation">
           <button aria-pressed={view === 'table'} type="button" onClick={() => setView('table')}>Table</button>
           <button aria-pressed={view === 'selectors'} type="button" onClick={() => setView('selectors')}>Selectors</button>
         </div>
-        {query.isFetching && snapshot ? <span role="status">Refreshing…</span> : null}
+        {snapshot ? (
+          <dl className={styles.snapshotMetadata}>
+            <div><dt>Generated</dt><dd>{formatTimestamp(snapshot.generated_at)}</dd></div>
+            <div><dt>Received</dt><dd>{formatTimestamp(snapshot.received_at)}</dd></div>
+            <div><dt>Snapshot age</dt><dd>{seconds(snapshot.snapshot_age_seconds)}</dd></div>
+            <div><dt>Sample interval</dt><dd>{seconds(snapshot.sample_interval_seconds)}</dd></div>
+          </dl>
+        ) : null}
+
+        <div className={styles.toolbarStatus}>
+          {hasRows ? <span className={adminStyles.count}>{snapshot.rows.length}</span> : null}
+          <span role="status">{query.isFetching && snapshot ? 'Refreshing…' : ''}</span>
+        </div>
       </div>
 
       {snapshot?.stale ? <p className={styles.staleWarning} role="status">Telemetry is stale. Treat the last snapshot as historical operational data.</p> : null}
@@ -118,25 +124,20 @@ export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelP
         <p className={styles.diagnostic} role="status">Unmatched runtime rows: {snapshot.unmatched_runtime_rows_count}</p>
       ) : null}
 
-      {snapshot ? (
-        <dl className={styles.snapshotMetadata}>
-          <div><dt>Generated</dt><dd>{formatTimestamp(snapshot.generated_at)}</dd></div>
-          <div><dt>Received</dt><dd>{formatTimestamp(snapshot.received_at)}</dd></div>
-          <div><dt>Snapshot age</dt><dd>{seconds(snapshot.snapshot_age_seconds)}</dd></div>
-          <div><dt>Sample interval</dt><dd>{seconds(snapshot.sample_interval_seconds)}</dd></div>
-        </dl>
-      ) : null}
-
       {query.isPending && active ? <p className={adminStyles.statusLine} role="status">Loading runtime telemetry…</p> : null}
       {snapshot && !hasSnapshot ? <p className={styles.waitingState} role="status">Waiting for the first telemetry snapshot.</p> : null}
       {hasSnapshot && !hasRows ? <p className={styles.emptyState}>Snapshot received; it contains no runtime connection rows.</p> : null}
 
       {hasSnapshot ? (
         <div className={styles.filters} aria-label="Connection filters">
-          <label className={styles.searchFilter}>
-            <span>Search user or configuration</span>
-            <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
-          </label>
+          <div className={styles.searchControls}>
+            <label className={styles.searchFilter}>
+              <span>Search user or configuration</span>
+              <input type="search" value={search} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+            <InvitedByFilter compact value={attribution} onChange={setAttribution} onSessionExpired={onSessionExpired} />
+          </div>
+          <div className={styles.checkboxFilters}>
           <fieldset>
             <legend>Status</legend>
             <div>{statusOptions.map((option) => (
@@ -167,27 +168,25 @@ export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelP
               />{option.label}</label>
             ))}</div>
           </fieldset>
-          <div className={styles.attributionFilter}><InvitedByFilter value={attribution} onChange={setAttribution} onSessionExpired={onSessionExpired} /></div>
-          <small>No selection means all values.</small>
+            <small>No selection means all values.</small>
+          </div>
         </div>
       ) : null}
 
-      {hasRows ? (
-        <>
-          <p className={styles.counterNote}>RX/TX totals are current protocol runtime counters. They are not monthly traffic, billing usage, or quota.</p>
-          {view === 'table' ? (
-            <>
-              {groups.length ? (
-                <ConnectionsTable groups={groups} sort={sort} onSort={changeSort} />
-              ) : (
-                <p className={styles.emptyState}>No runtime connection rows match the current filters.</p>
-              )}
-            </>
-          ) : <>
+      {hasRows ? <p className={styles.counterNote}>RX/TX totals are current protocol runtime counters. They are not monthly traffic, billing usage, or quota.</p> : null}
+      {view === 'table' && hasRows ? (
+        groups.length ? <ConnectionsTable groups={groups} sort={sort} onSort={changeSort} />
+          : <p className={styles.emptyState}>No runtime connection rows match the current filters.</p>
+      ) : null}
+      {view === 'selectors' && snapshot ? (
+        <div className={`${styles.selectorsContent} ${adminStyles.dataViewport}`}>
+          {!(query.error instanceof AdminApiError && (query.error.status === 401 || query.error.status === 403))
+            ? <SelectorCatalogTable snapshot={snapshot} /> : null}
+          {hasRows ? <>
             {!filteredRows.length ? <p className={styles.emptyState}>No runtime connection rows match the current filters.</p> : null}
             <SelectorLoadView rows={filteredRows} />
-          </>}
-        </>
+          </> : null}
+        </div>
       ) : null}
     </section>
   );

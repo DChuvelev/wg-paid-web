@@ -1,3 +1,4 @@
+import { CloseButton } from '@wg-paid/ui';
 import { lazy, Suspense, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useLocale } from '../../i18n/localeContext';
 import { createHelpRegistry, HelpContext, useHelpAnchor } from './helpContext';
@@ -159,11 +160,11 @@ function HelpController({ userId }: { userId: string }) {
       <button type="button" onClick={() => { suppressFirstObservation.current = true; pending.current = pending.current.filter((item) => item.changed); close(); }}>{t('helpNotNow')}</button>
     </aside> : null}
     {overview ? <section className={styles.overview} role="dialog" aria-modal="false" aria-labelledby="account-help-overview-title">
-      <h2 id="account-help-overview-title">{t('helpOpen')}</h2><button type="button" aria-label={t('helpClose')} onClick={close}>×</button>
+      <header className={styles.panelHeading}><h2 id="account-help-overview-title">{t('helpOpen')}</h2><CloseButton label={t('helpClose')} onClick={close} /></header>
       <ol>{manualSteps.map((step, index) => <li key={step.topic}><button type="button" onClick={() => start('manual', index)}>{t(topicTitle(step, 'manual'))}</button></li>)}</ol>
       <button type="button" onClick={() => start('manual')}>{t('helpReplay')}</button>
     </section> : null}
-    {run && presentationBlocked ? <aside className={styles.paused}><span>{t('helpPaused')}</span><button type="button" onClick={close}>{t('helpClose')}</button></aside> : null}
+    {run && presentationBlocked ? <aside className={styles.paused}><div className={styles.panelHeading}><span>{t('helpPaused')}</span><CloseButton label={t('helpClose')} onClick={close} /></div></aside> : null}
     {run && shownTarget && !presentationBlocked && (!run.intro || snapshot.commercial?.paid) ? <Suspense fallback={null}><HelpCard key={`${current?.anchorKey}:${run.intro}`} step={current!} anchor={shownTarget} mode={run.mode} intro={run.intro}
       index={run.index} total={run.steps.length} onBack={() => advance(-1)} onNext={() => advance(1)} onClose={close}
       onOverview={run.mode === 'manual' ? () => { setRun(null); setOverview(true); } : undefined} onDelivered={delivered} /></Suspense> : null}

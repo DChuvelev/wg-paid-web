@@ -12,8 +12,9 @@ export function CapacityView({ data }: { data: AdminCapacityResponse }) {
       <p>Источник: vm130_resource_monitor · {statusText(snapshot.source_status)} · Сформирован: {utcText(snapshot.generated_at_utc)}</p>
       <p>Таблицы можно прокручивать по горизонтали.</p>
       <div className={styles.scroll} tabIndex={0} role="region" aria-label="Ресурсы виртуальных машин">
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.vmTable}`}>
           <caption>VM100 / VM101 / VM103 / VM130 — сутки и неделя</caption>
+          <colgroup><col className={styles.primaryColumn} /><col span={6} /></colgroup>
           <thead><tr>{['VM / vCPU / статус', 'Период / статус', 'CPU avg / p95 (%)', 'RAM p95 (%)', 'Сеть in / out · исторический p95', 'Диск read / write p95', 'Возраст / точки'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{vmKeys.flatMap((key) => {
             const vm = snapshot.vms[key];
@@ -34,8 +35,9 @@ export function CapacityView({ data }: { data: AdminCapacityResponse }) {
       </div>
       {snapshot.vms.vm100?.vcpus === 1 ? <p className={styles.note}>VM100: 1 vCPU — наблюдаемая конфигурация. Это само по себе не доказывает неисправность и не задаёт рекомендацию увеличить CPU.</p> : null}
       <div className={styles.scroll} tabIndex={0} role="region" aria-label="Память и PSI гостевых систем">
-        <table className={styles.table}>
+        <table className={`${styles.table} ${styles.guestTable}`}>
           <caption>Гостевые системы: RAM и PSI avg300</caption>
+          <colgroup><col span={4} /><col className={styles.noteColumn} /></colgroup>
           <thead><tr>{['Гость / статус', 'RAM всего / доступно', 'RAM доступно (%)', 'Swap', 'PSI CPU / memory / IO (%)'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
           <tbody>{guestKeys.map((key) => {
             const guest = snapshot.guests[key];

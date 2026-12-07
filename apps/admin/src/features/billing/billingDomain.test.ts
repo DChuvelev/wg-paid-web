@@ -32,3 +32,11 @@ test('keeps the explicit English presentation available for a future Admin langu
   expect(english.time('2026-12-05T12:22:00Z')).toBe('05 Dec 2026 12:22 UTC');
   expect(billingPresentation().locale).toBe('ru');
 });
+
+test('localizes visible commercial, payment, access and warning labels while retaining unknown codes', () => {
+  const { label } = billingPresentation();
+  const values = ['commercial', 'initial', 'manual', 'expired', 'info', 'warning', 'critical', 'FUTURE_CODE'];
+  expect(values.map(label)).toEqual([
+    'Коммерческий', 'Первый платёж', 'Ручной', 'Истёк', 'Информация', 'Предупреждение', 'Критично', 'FUTURE_CODE'
+  ]);
+});

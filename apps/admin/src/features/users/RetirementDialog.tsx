@@ -35,7 +35,7 @@ export function RetirementDialog({ pending, selection, onCancel, onConfirm }: Re
   };
 
   return (
-    <ModalDialog title="Select connections to retire" onClose={() => !pending && onCancel()}>
+    <ModalDialog closeDisabled={pending} title="Select connections to retire" onClose={() => !pending && onCancel()}>
       <p>
         Current configuration usage is <strong>{selection.grant.configuration_count}</strong>. To set the limit to{' '}
         <strong>{selection.newLimit}</strong>, select exactly <strong>{required}</strong> configuration(s).

@@ -8,7 +8,7 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
   const settlement = a.category === 'commercial' ? a.settlement : null;
   return <dl className={styles.fields}>
     <div><dt>{t("Категория / статус", "Category / status")}</dt><dd>{label(a.category)} / {label(a.status)}</dd></div>
-    <div><dt>{t("Режим оплаты / доступ", "Billing mode / access grant")}</dt><dd>{a.billing_mode} / {a.access_grant_status ?? t("Нет данных", "Unavailable")}</dd></div>
+    <div><dt>{t("Режим оплаты / доступ", "Billing mode / access grant")}</dt><dd>{label(a.billing_mode)} / {label(a.access_grant_status)}</dd></div>
     <div><dt>{t("Конфигурации / ожидаемое количество", "Configurations / pending quantity")}</dt><dd>{a.slot_quantity} / {a.pending_slot_quantity ?? t("Нет данных", "Unavailable")}</dd></div>
     <div><dt>{t("Начало текущего периода", "Current period starts")}</dt><dd>{time(a.current_period_start_utc)}</dd></div>
     <div><dt>{t("Текущий период до", "Current period ends")}</dt><dd>{time(a.current_period_end_utc)}</dd></div>
@@ -29,7 +29,7 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
       </div> : null}
     </> : null}
     {settlement ? <div><dt>{t("Сверка платежа", "Payment reconciliation")}</dt><dd>
-      <strong>{settlement.severity.toUpperCase()}</strong>{settlement.severity === 'critical' ? t(" · ручной разбор", " · manual review") : ''}
+      <strong>{label(settlement.severity)}</strong>{settlement.severity === 'critical' ? t(" · ручной разбор", " · manual review") : ''}
       <p>{t("Граница:", "Boundary:")} {time(settlement.boundary_at)} · {settlement.boundary_due ? t("наступила", "reached") : t("ожидается", "pending")} · {settlement.boundary_age_seconds} {t("с", "s")}</p>
       <p>{t("Неразрешённые:", "Unresolved:")} {settlement.unresolved_count} · {t("без привязки:", "unbound:")} {settlement.unbound_count}</p>
     </dd></div> : null}
@@ -42,7 +42,7 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
 }
 export function BillingAccounts({ rows, select }: { rows: BillingAccountRow[]; select: (id: string) => void }) {
   const { t, time, money, label } = billingPresentation();
-  return <table className={styles.rows} aria-label={t("Состояние Billing аккаунтов", "Billing account status")}><thead><tr><th>{t("Аккаунт", "Account")}</th><th>{t("Подписка и записи", "Subscription and records")}</th></tr></thead><tbody>{rows.map(a => <tr className={styles.row} key={a.billing_account_id}>
+  return <table className={styles.rows} aria-label={t("Состояние Billing аккаунтов", "Billing account status")}><colgroup><col className={styles.subjectColumn} /><col className={styles.detailColumn} /></colgroup><thead><tr><th>{t("Аккаунт", "Account")}</th><th>{t("Подписка и записи", "Subscription and records")}</th></tr></thead><tbody>{rows.map(a => <tr className={styles.row} key={a.billing_account_id}>
     <td><button type="button" onClick={() => select(a.billing_account_id)}>{a.email ?? a.display_name ?? t("Аккаунт без email", "Account without email")}</button><p>{a.display_name ?? t("Имя не указано", "Unnamed")} · {label(a.status)} · {label(a.category)}</p></td>
     <td><p>{t("Текущий период до:", "Current period ends:")} {time(a.current_period_end_utc)}</p><p>{t("Последний платёж:", "Last payment:")} {money(a.last_succeeded_payment_amount_kopeks)} · {time(a.last_succeeded_payment_at_utc)}</p>{a.due_within_3_days ? <strong>{a.category === 'commercial' ? t("Граница покрытия в ближайшие 3 дня", "Coverage boundary in the next 3 days") : t("Срок в ближайшие 3 дня", "Due in the next 3 days")}</strong> : null}
     <details><summary>{t("Состояние подписки и напоминания", "Subscription and reminders")}</summary><AccountFields account={a} />{a.reminder_evidence_truncated ? <p>{t("Данные о напоминаниях ограничены.", "Reminder records are limited.")}</p> : null}</details></td>
@@ -50,7 +50,7 @@ export function BillingAccounts({ rows, select }: { rows: BillingAccountRow[]; s
 }
 export function BillingPayments({ rows, select }: { rows: BillingPaymentRow[]; select: (id: string) => void }) {
   const { t, time, money, label } = billingPresentation();
-  return <table className={styles.rows} aria-label={t("Глобальные платежи", "Global payments")}><thead><tr><th>{t("Платёж / аккаунт", "Payment / account")}</th><th>{t("Состояние и период", "Status and period")}</th></tr></thead><tbody>{rows.map(p => <tr className={styles.row} key={p.payment_id}>
+  return <table className={styles.rows} aria-label={t("Глобальные платежи", "Global payments")}><colgroup><col className={styles.subjectColumn} /><col className={styles.detailColumn} /></colgroup><thead><tr><th>{t("Платёж / аккаунт", "Payment / account")}</th><th>{t("Состояние и период", "Status and period")}</th></tr></thead><tbody>{rows.map(p => <tr className={styles.row} key={p.payment_id}>
     <td>{p.billing_account_id ? <button type="button" onClick={() => select(p.billing_account_id!)}>{p.email ?? t("Аккаунт без email", "Account without email")}</button> : <strong>{t("Без привязки к аккаунту", "No linked account")}</strong>}<p>{label(p.category)} · {money(p.amount_kopeks, p.currency)}</p></td>
     <td><dl className={styles.fields}>
       <div><dt>{t("Статус / статус провайдера", "Status / provider status")}</dt><dd>{label(p.status)} / {label(p.provider_status)}</dd></div>

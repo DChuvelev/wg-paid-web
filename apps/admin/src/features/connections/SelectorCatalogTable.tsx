@@ -14,8 +14,15 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
     {snapshot.selector_catalog_generated_at || snapshot.selector_source_generation ? <p>
       {formatTimestamp(snapshot.selector_catalog_generated_at ?? null, locale)} · {t('Поколение', 'Generation')} {snapshot.selector_source_generation ?? unavailable}
     </p> : null}
-    <div className={styles.catalogOverflow}>
+    <div className={styles.catalogOverflow} tabIndex={0} role="region" aria-label={t('Таблица селекторов', 'Selector table')}>
       <table aria-labelledby="selector-catalog-title" className={styles.catalogTable}>
+        <colgroup>
+          <col className={styles.catalogSelector} />
+          <col className={styles.catalogLocation} />
+          <col className={styles.catalogEndpoint} />
+          <col className={styles.catalogIp} />
+          <col className={styles.catalogFreshness} />
+        </colgroup>
         <thead><tr><th>{t('Селектор', 'Selector')}</th><th>{t('Местоположение', 'Location')}</th><th>{t('IP узла', 'Endpoint IP')}</th><th>{t('Публичный IP', 'Public IP')}</th><th>{t('Свежесть', 'Freshness')}</th></tr></thead>
         <tbody>{selectors.map((id, index) => {
           const row = snapshot.selectors?.find(selector => selector.selector === index + 1);
@@ -27,8 +34,8 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
             <td>{row?.display_name || unavailable}</td>
             <td>{row?.endpoint_ip || unavailable}{row?.endpoint_ip && row.endpoint_port != null ? <small> · {row.endpoint_port}</small> : null}</td>
             <td>{row?.public_ip || unavailable}</td>
-            <td>{freshness}{row?.ip_observed_at ? <> · {formatTimestamp(row.ip_observed_at, locale)}</> : null}
-              {age ? <> · {age}</> : null}</td>
+            <td>{freshness}{row?.ip_observed_at ? <time dateTime={row.ip_observed_at}> · {formatTimestamp(row.ip_observed_at, locale)}</time> : null}
+              {age ? <span className={styles.catalogAge}> · {age}</span> : null}</td>
           </tr>;
         })}</tbody>
       </table>

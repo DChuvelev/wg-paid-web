@@ -31,7 +31,7 @@ export function ConnectionsTable({ groups, onSort, sort }: ConnectionsTableProps
   );
 
   return (
-    <div className={`${styles.tableViewport} ${adminStyles.dataViewport}`}>
+    <div className={`${styles.tableViewport} ${adminStyles.dataViewport}`} tabIndex={0} role="region" aria-label="Runtime connections table">
       <table className={styles.connectionsTable}>
         <colgroup>
           <col className={styles.userColumn} />

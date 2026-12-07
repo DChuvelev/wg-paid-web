@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AdminRuntimeConnectionRow, AdminRuntimeConnectionsResponse } from '@wg-paid/api';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { AdminApiError, loadRuntimeConnections, loadInvitationSources } from '../../lib/adminApi';
@@ -34,7 +34,7 @@ function snapshot(overrides: Partial<AdminRuntimeConnectionsResponse> = {}): Adm
 
 function renderPanel(onSessionExpired = vi.fn()) {
   const client = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity, retry: false, throwOnError: false } } });
-  return { onSessionExpired, ...render(
+  return { onSessionExpired, client, ...render(
     <QueryClientProvider client={client}><ConnectionsPanel active onSessionExpired={onSessionExpired} /></QueryClientProvider>
   ) };
 }
@@ -284,6 +284,8 @@ test('catalog keeps five ordered selectors without runtime rows, including missi
     { selector: 3, slot: 's3', interface: 'eth3', ip_state: 'unavailable' }
   ] }));
   renderPanel();
+  expect(screen.queryByRole('table', { name: 'Каталог селекторов' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
   const catalog = await screen.findByRole('table', { name: 'Каталог селекторов' });
   expect(within(catalog).getAllByRole('rowheader').map(cell => cell.textContent)).toEqual(['CS1', 'CS2', 'CS3', 'CS4', 'CS5']);
   expect(within(catalog).getByText('Наблюдалось')).toBeInTheDocument();
@@ -294,6 +296,8 @@ test('catalog keeps five ordered selectors without runtime rows, including missi
 
 test('old runtime response keeps five unavailable catalog slots', async () => {
   renderPanel();
+  expect(screen.queryByRole('table', { name: 'Каталог селекторов' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
   const catalog = await screen.findByRole('table', { name: 'Каталог селекторов' });
   expect(within(catalog).getAllByRole('rowheader')).toHaveLength(5);
   expect(within(catalog).getAllByText('Нет данных')).toHaveLength(20);
@@ -307,10 +311,45 @@ test('catalog staleness overrides observed samples and technical fields disappea
   let reject!: (error: AdminApiError) => void;
   vi.mocked(loadRuntimeConnections).mockImplementationOnce(() => new Promise((_resolve, fail) => { reject = fail; }));
   render(<QueryClientProvider client={client}><ConnectionsPanel active onSessionExpired={vi.fn()} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
   expect(screen.getByText('Данные каталога селекторов устарели.')).toBeInTheDocument();
   expect(screen.getByText('Устарело')).toBeInTheDocument();
   expect(screen.getByText('198.51.100.1')).toBeInTheDocument();
   reject(new AdminApiError(403));
   await screen.findByText('Unable to load runtime telemetry.');
   expect(screen.queryByText('198.51.100.1')).toBeNull();
+});
+
+test('keeps the catalog in Selectors and displays only the observation age supplied by the backend', async () => {
+  const selector = { selector: 1, slot: 's1', interface: 'eth1', ip_state: 'observed' as const,
+    public_ip: '198.51.100.1', ip_observed_at: '2026-09-12T10:00:00Z' };
+  const runtime = (age: number, newer = false) => snapshot({
+    generated_at: '2026-09-12T10:04:00Z',
+    selectors: [{ ...selector, ip_age_seconds: age, ...(newer ? { ip_observed_at: '2026-09-12T10:04:00Z' } : {}) }]
+  });
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(runtime(59));
+  const view = renderPanel();
+  expect(await screen.findByRole('region', { name: 'Runtime connections table' })).toBeVisible();
+  expect(screen.queryByRole('table', { name: 'Каталог селекторов' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
+  expect(await screen.findByText(/59 секунд/)).toBeVisible();
+  const catalog = screen.getByRole('table', { name: 'Каталог селекторов' });
+  expect(catalog.querySelectorAll('col')).toHaveLength(5);
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(runtime(60));
+  await act(async () => { await view.client.invalidateQueries({ queryKey: runtimeConnectionsKey }); });
+  expect(await screen.findByText(/1 минута/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'Table' }));
+  expect(screen.queryByRole('table', { name: 'Каталог селекторов' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
+  expect(screen.getByText(/1 минута/)).toBeVisible();
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(runtime(120));
+  await act(async () => { await view.client.invalidateQueries({ queryKey: runtimeConnectionsKey }); });
+  expect(await screen.findByText(/2 минуты/)).toBeVisible();
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(runtime(1, true));
+  await act(async () => { await view.client.invalidateQueries({ queryKey: runtimeConnectionsKey }); });
+  expect(await screen.findByText(/1 секунда/)).toBeVisible();
+  view.unmount();
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
+  expect(await screen.findByText(/1 секунда/)).toBeVisible();
 });

@@ -40,7 +40,7 @@ export function AdminDashboard({ onSessionExpired, onSignedOut }: AdminDashboard
   if (activeArea === null) return <Navigate to="/users" replace />;
 
   return (
-    <div className={styles.app}>
+    <div className={styles.app} data-area={activeArea}>
       <header className={styles.appHeader}>
         <div>
           <p className={styles.eyebrow}>{productName}</p>

@@ -1,3 +1,4 @@
+import { CloseButton } from '@wg-paid/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -286,7 +287,10 @@ export function InvitePage() {
       {confirmation ? (
         <div className={styles.modalBackdrop} onClick={(event) => { if (event.target === event.currentTarget && !mutationPending) setConfirmation(null); }}>
           <section aria-labelledby="confirm-email-title" aria-modal="true" className={styles.confirmDialog} role="dialog">
-            <h2 id="confirm-email-title">{t('confirmEmailTitle')}</h2>
+            <header className={styles.confirmHeading}>
+              <h2 id="confirm-email-title">{t('confirmEmailTitle')}</h2>
+              <CloseButton label={t('helpClose')} disabled={mutationPending} onClick={() => setConfirmation(null)} />
+            </header>
             <p>{t('confirmEmailLead')}</p>
             <strong className={styles.confirmEmail}>{confirmation.email}</strong>
             <p>{t('confirmEmailHint')}</p>

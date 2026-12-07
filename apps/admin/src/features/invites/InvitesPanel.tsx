@@ -576,7 +576,7 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
       </div>
 
       {recipientTarget ? (
-        <ModalDialog title="Change invite recipient" onClose={() => !recipientMutation.isPending && setRecipientTarget(null)}>
+        <ModalDialog closeDisabled={recipientMutation.isPending} title="Change invite recipient" onClose={() => !recipientMutation.isPending && setRecipientTarget(null)}>
           <label className={styles.field}><span>Email</span><input autoComplete="off" type="email" value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} /></label>
           <p>Setting an email issues a new registration link. Clearing it returns the invite to transferable/manual-link semantics, but a new share link must be reissued.</p>
           <div className={styles.dialogActions}>
@@ -587,7 +587,7 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
       ) : null}
 
       {limitTarget ? (
-        <ModalDialog title="Change configuration limit" onClose={() => !limitMutation.isPending && setLimitTarget(null)}>
+        <ModalDialog closeDisabled={limitMutation.isPending} title="Change configuration limit" onClose={() => !limitMutation.isPending && setLimitTarget(null)}>
           <label className={styles.field}>
             <span>Number of configurations</span>
             <input
@@ -610,7 +610,7 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
       ) : null}
 
       {revokeTarget ? (
-        <ModalDialog title="Revoke invite?" onClose={() => !revokeMutation.isPending && setRevokeTarget(null)}>
+        <ModalDialog closeDisabled={revokeMutation.isPending} title="Revoke invite?" onClose={() => !revokeMutation.isPending && setRevokeTarget(null)}>
           <p>This registration URL will stop working. Existing accounts are not affected.</p>
           <div className={styles.dialogActions}>
             <button className={styles.secondaryButton} disabled={revokeMutation.isPending} type="button" onClick={() => setRevokeTarget(null)}>Cancel</button>

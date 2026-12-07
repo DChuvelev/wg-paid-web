@@ -85,7 +85,7 @@ test('initial offer requires consent, is comprehensive and finishes without perf
 test('Skip suppresses the revision but manual overview/direct jump/replay remain available', async () => {
   const view = render(content()); fireEvent.click(await screen.findByRole('button', { name: 'Not now' })); view.unmount(); render(content());
   await act(settle); expect(screen.queryByRole('button', { name: 'Show me around' })).toBeNull();
-  await showOverview(); expect(screen.queryByRole('button', { name: 'Payment history' })).toBeNull();
+  await showOverview(); expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('data-close-control'); expect(screen.queryByRole('button', { name: 'Payment history' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Routing' })); await screen.findByRole('dialog', { name: 'Routing' });
   fireEvent.click(screen.getByRole('button', { name: 'Back to topics' })); fireEvent.click(screen.getByRole('button', { name: 'Walk through the account' }));
   await screen.findByRole('dialog', { name: 'What should we call you?' });
@@ -219,6 +219,7 @@ test('blocked/QR/edit state suspends presentation and resumes without losing a t
   createHelpPersistence('synthetic-user').initial('completed'); const view = render(content()); await showOverview();
   fireEvent.click(screen.getByRole('button', { name: 'Routing' })); await screen.findByRole('dialog', { name: 'Routing' });
   view.rerender(content({ blocked: true })); expect(screen.queryByRole('dialog')).toBeNull(); expect(screen.getByText('Help is paused while you use the account.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Close' })).toHaveAttribute('data-close-control');
   view.rerender(content()); await screen.findByRole('dialog', { name: 'Routing' });
 });
 test('missing target advances safely and identity change discards the old run', async () => {

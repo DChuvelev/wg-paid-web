@@ -1,4 +1,4 @@
-import { helpHighlightClass } from '@wg-paid/ui';
+import { CloseButton, helpHighlightClass } from '@wg-paid/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { arrow, autoUpdate, flip, FloatingArrow, FloatingFocusManager, FloatingPortal, offset, shift, size, useDismiss, useFloating, useInteractions, useRole } from '@floating-ui/react';
 import { useLocale } from '../../i18n/localeContext';
@@ -78,7 +78,7 @@ export function HelpCard({ step, anchor, mode, intro, index, total, onBack, onNe
     closeOnFocusOut={false} returnFocus={false}>
     <section data-account-help-ui {...getFloatingProps({ ref: refs.setFloating, style: { ...(mobile ? mobileStyle : anchor.informational ? informationalStyle : floatingStyles), visibility: settled && isPositioned ? 'visible' : 'hidden' }, className: styles.card,
       'aria-modal': false, 'aria-labelledby': headingId, 'aria-describedby': bodyId })}>
-      <button className={styles.close} type="button" aria-label={t('helpClose')} onClick={onClose}>×</button>
+      <CloseButton className={styles.close} label={t('helpClose')} onClick={onClose} />
       {!intro ? <p className={styles.progress} aria-live="polite">{t('helpStep', { current: index + 1, total })}</p> : null}
       <h2 id={headingId}>{t(intro ? 'helpPaymentIntroTitle' : topicTitle(step, mode))}</h2>
       <div ref={contentRef}>

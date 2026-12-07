@@ -168,3 +168,5 @@
     grid-template-columns: 1fr;
   }
 }
+
+.confirmHeading { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }

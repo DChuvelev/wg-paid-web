@@ -212,7 +212,7 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans }: BulkInv
       </details>
 
       {revokeTarget ? (
-        <ModalDialog title={`Revoke ${revokeTarget.label}?`} onClose={() => !revokeMutation.isPending && setRevokeTarget(null)}>
+        <ModalDialog closeDisabled={revokeMutation.isPending} title={`Revoke ${revokeTarget.label}?`} onClose={() => !revokeMutation.isPending && setRevokeTarget(null)}>
           <p>This campaign share link will stop accepting registrations. This action cannot be undone in this UI.</p>
           <div className={adminStyles.dialogActions}>
             <button className={adminStyles.secondaryButton} disabled={revokeMutation.isPending} type="button" onClick={() => setRevokeTarget(null)}>Cancel</button>

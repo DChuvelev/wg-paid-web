@@ -40,6 +40,7 @@ function SelectorTable({ data }: { data?: AdminMonitoringSummaryResponse }) {
     <p>Health и recovery — наблюдения событий за выбранный период. Полнота счётчиков зависит от покрытия потоков.</p>
     <div className={styles.scroll} tabIndex={0} role="region" aria-labelledby="selectors-title">
       <table className={`${styles.table} ${styles.selectorTable}`} aria-labelledby="selectors-title">
+        <colgroup><col span={4} /><col className={styles.noteColumn} /></colgroup>
         <thead><tr>{['Селектор', 'Пик конфигураций за последнюю наблюдавшуюся минуту', 'События health за период',
           'События recovery за период', 'Примечание'].map((label) => <th key={label} scope="col">{label}</th>)}</tr></thead>
         <tbody>{slots.map((slot) => {

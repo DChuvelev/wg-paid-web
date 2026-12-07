@@ -1,3 +1,4 @@
+import { CloseButton } from '@wg-paid/ui';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { ConfigurationSummary, ConfigurationVariantSummary, RoutingExitSummary } from '@wg-paid/api';
@@ -239,7 +240,7 @@ export function ConfigurationList({ configurations, routingExits, onUnauthorized
             className={styles.qrDialog}
             role="dialog"
           >
-            <button autoFocus aria-label={t('closeQr')} className={styles.qrClose} type="button" onClick={closeQr}>×</button>
+            <CloseButton autoFocus label={t('closeQr')} className={styles.qrClose} onClick={closeQr} />
             <h2 id="profile-qr-title">{t('qrDialogTitle', { name: selectedQr.label })}</h2>
             {qrLoadState.status === 'ready' ? (
               <img

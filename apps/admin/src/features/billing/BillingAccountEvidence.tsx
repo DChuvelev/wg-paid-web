@@ -16,9 +16,9 @@ export function BillingAccountEvidence({ data }: { data: AccountDetailResponse }
             <div><dt>{t("Выдано / регистрация", "Issued / registered")}</dt><dd>{time(row.issued_at)} / {time(row.registered_at)}</dd></div>
             <div><dt>{t("Начислено / использовано", "Earned / used")}</dt><dd>{time(row.earned_at)} / {time(row.consumed_at)}</dd></div>
             <div><dt>{t("Период", "Period")}</dt><dd>{time(row.period_start)} — {time(row.period_end)}</dd></div>
-            <div><dt>Invite ID</dt><dd>{row.invite_id}</dd></div>
+            <div><dt>{t("Идентификатор приглашения", "Invite ID")}</dt><dd>{row.invite_id}</dd></div>
             {row.qualifying_payment_id ? <div><dt>{t("Подтверждающий платёж", "Qualifying payment")}</dt><dd>{row.qualifying_payment_id}</dd></div> : null}
-            {row.grant_id ? <div><dt>Grant ID</dt><dd>{row.grant_id}</dd></div> : null}
+            {row.grant_id ? <div><dt>{t("Идентификатор доступа", "Grant ID")}</dt><dd>{row.grant_id}</dd></div> : null}
           </dl>
         </li>)}</ul>}
     </details> : null}
@@ -34,7 +34,7 @@ export function BillingAccountEvidence({ data }: { data: AccountDetailResponse }
             <div><dt>{t("Создано / взято / завершено", "Created / claimed / completed")}</dt><dd>{time(row.created_at)} / {time(row.claimed_at)} / {time(row.completed_at)}</dd></div>
             {row.error_code ? <div><dt>{t("Код ошибки", "Error code")}</dt><dd>{row.error_code}</dd></div> : null}
             {row.boundary_at ? <div><dt>{t("Граница", "Boundary")}</dt><dd>{time(row.boundary_at)}</dd></div> : null}
-            {row.grant_id ? <div><dt>Grant ID</dt><dd>{row.grant_id}</dd></div> : null}
+            {row.grant_id ? <div><dt>{t("Идентификатор доступа", "Grant ID")}</dt><dd>{row.grant_id}</dd></div> : null}
           </dl>
         </li>)}</ul>}
     </details> : null}
