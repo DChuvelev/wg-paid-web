@@ -20,7 +20,7 @@
 .campaigns { margin-top: 1rem; padding-top: 0.85rem; border-top: 2px solid #d7dfeb; min-width: 0; }
 .subsectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-bottom: 0.65rem; }
 .subsectionHeading h3 { margin: 0; color: #101828; font-size: 1.25rem; }
-.campaignForm { display: grid; grid-template-areas: "label plan maximum trial quantity" "expires referrals referralLimit action ."; grid-template-columns: 15rem 12rem 8rem 8rem 16rem; width: max-content; max-width: 100%; margin-inline: auto; align-items: end; gap: 0.65rem; padding: 0.75rem; border: 1px solid #d8e1ed; border-radius: 0.75rem; background: #f8fafc; }
+.campaignForm { display: grid; grid-template-areas: "label plan maximum trial quantity" "expires referrals referralLimit action action"; grid-template-columns: 15rem 12rem 8rem 8rem 16rem; width: max-content; max-width: 100%; margin-inline: auto; align-items: end; gap: 0.65rem; padding: 0.75rem; border: 1px solid #d8e1ed; border-radius: 0.75rem; background: #f8fafc; }
 .campaignForm > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .campaignLabelField { grid-area: label; }
 .campaignPlanField { grid-area: plan; }
@@ -93,7 +93,7 @@
   .ordinaryInviteForm.ordinaryInviteFormWithTrial { grid-template-areas: "plan configurations trial" "email email email" "referrals referralLimit action"; grid-template-columns: 12rem 11rem 8rem; }
   .ordinaryInviteForm.ordinaryInviteFormWithoutTrial { grid-template-areas: "plan configurations ." "email email email" "referrals referralLimit action"; grid-template-columns: 12rem 11rem 8rem; }
   .inviteEmailField { width: 28rem; max-width: 100%; }
-  .campaignForm { grid-template-areas: "label plan maximum" "trial quantity expires" "referrals referralLimit action"; grid-template-columns: 15rem 12rem 10rem; }
+  .campaignForm { grid-template-areas: "label plan maximum" "trial quantity expires" "referrals referralLimit action"; grid-template-columns: 15rem 12rem 11rem; }
 }
 @media (max-width: 48rem) {
   .ordinaryInviteForm.ordinaryInviteForm { width: 100%; max-width: 31rem; }
