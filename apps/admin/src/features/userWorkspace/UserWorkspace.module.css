@@ -9,7 +9,24 @@
   border-radius: .75rem 0 0 .75rem;
   overflow: hidden;
 }
-:global(dialog):has(> div > .workspace) > div { height: 100%; overflow: auto; overscroll-behavior: contain; }
+:global(dialog):has(> div > .workspace) > div {
+  --workspace-padding: clamp(1rem, 4vw, 1.5rem);
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding-top: 0;
+  scroll-padding-top: calc(3rem + var(--workspace-padding));
+}
+:global(dialog):has(> div > .workspace) > div > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: .8rem 0;
+  background: #fff;
+  border-bottom: 1px solid #d5deeb;
+}
+.workspace > button { justify-self: start; }
+.note { white-space: pre-wrap; }
 .workspace { display: grid; gap: .85rem; overflow-wrap: anywhere; }
 .workspace h3, .workspace h4 { margin-block: .5rem; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .55rem; }

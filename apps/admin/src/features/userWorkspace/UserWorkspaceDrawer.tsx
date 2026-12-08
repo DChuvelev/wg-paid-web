@@ -1,3 +1,4 @@
+import adminStyles from '../../app/Admin.module.css';
 import { useEffect, useRef } from 'react';
 import { ModalDialog } from '../../components/ModalDialog';
 import { ReadOnlyQueryState } from '../../components/ReadOnlyQueryState';
@@ -20,13 +21,14 @@ export function UserWorkspaceDrawer({ id, close, onSessionExpired, observeConnec
 }) {
   const content = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    content.current?.focus({ preventScroll: true });
     const scroller = content.current?.parentElement;
-    if (scroller) scroller.scrollTop = 0;
+    if (!scroller) return;
+    scroller.querySelector<HTMLButtonElement>('[data-close-control]')?.focus({ preventScroll: true });
+    scroller.scrollTop = 0;
   }, [id]);
 
   return <ModalDialog title="Карточка пользователя" closeLabel="Закрыть карточку" onClose={close}>
-    <div ref={content} tabIndex={-1} className={styles.workspace} lang="ru">
+    <div ref={content} className={styles.workspace} lang="ru">
       {isUserUuid(id) ? <WorkspaceData key={id} id={id} onSessionExpired={onSessionExpired} observeConnections={observeConnections} />
         : <p role="alert">Неверный UUID пользователя.</p>}
     </div>
@@ -44,7 +46,7 @@ function WorkspaceData({ id, onSessionExpired, observeConnections }: {
     <ReadOnlyQueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {data ? <>
       <WorkspaceIdentity data={data} />
-      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Обновить карточку</button>
+      <button className={adminStyles.secondaryButton} type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Обновить карточку</button>
       <WorkspaceConnections data={data} latest={latest} />
       {data.billing ? <section aria-label="Billing"><h3>Billing</h3><AccountFields account={data.billing.account} workspace /></section>
         : <p>Данные Billing отсутствуют.</p>}
@@ -65,7 +67,7 @@ function WorkspaceIdentity({ data }: { data: UserWorkspace }) {
     <p>Данные на {time(data.as_of_utc)}.</p>
     <dl className={styles.fields}>
       <div><dt>Тип аккаунта</dt><dd>{data.account_surface ?? 'Неизвестно'}</dd></div>
-      <div><dt>Заметка администратора</dt><dd>{user.admin_note?.trim() || '—'}</dd></div>
+      <div><dt>Заметка администратора</dt><dd className={styles.note}>{user.admin_note?.trim() || '—'}</dd></div>
       <div><dt>Источник регистрации</dt><dd><UserIdentityLink id={user.invited_by_origin === 'user' ? user.invited_by_user_id : null}>{invitedBy(user)}</UserIdentityLink></dd></div>
       <div><dt>Аккаунт создан</dt><dd>{time(user.created_at)}</dd></div>
       <div><dt>Email подтверждён</dt><dd>{time(user.email_verified_at)}</dd></div>

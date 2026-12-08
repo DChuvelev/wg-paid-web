@@ -1,3 +1,4 @@
+import adminStyles from '../../app/Admin.module.css';
 import { ModalDialog } from '../../components/ModalDialog';
 import { ReadOnlyQueryState } from '../../components/ReadOnlyQueryState';
 import { InvitationCohortSummary } from './InvitationCohortSummary';
@@ -11,7 +12,7 @@ export function InvitationCohortDialog({ source, close, onSessionExpired }: {
     <ReadOnlyQueryState pending={query.isPending} error={query.error} retry={() => void query.refetch()} />
     {query.data ? <>
       <InvitationCohortSummary data={query.data} source={source} />
-      <button type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Обновить статистику</button>
+      <button className={adminStyles.secondaryButton} type="button" disabled={query.isFetching} onClick={() => void query.refetch()}>Обновить статистику</button>
     </> : null}
   </ModalDialog>;
 }

@@ -1,3 +1,4 @@
+import adminStyles from '../../app/Admin.module.css';
 import { useState, type ReactNode } from 'react';
 import type { UserWorkspace } from '@wg-paid/api';
 import { ReadOnlyQueryState } from '../../components/ReadOnlyQueryState';
@@ -62,9 +63,9 @@ function HistoryPage({ start, section, onSessionExpired, explanation, children }
     {data ? count ? children(data) : <p>На этой странице записей нет.</p> : null}
     {truncated ? <p>Есть другие сохранённые записи.</p> : null}
     {offset || truncated ? <nav className={styles.actions} aria-label={`Страницы: ${config.title}`}>
-      <button type="button" disabled={!offset} onClick={() => setOffsets(value => value.slice(0, -1))}>Предыдущая</button>
+      <button className={adminStyles.secondaryButton} type="button" disabled={!offset} onClick={() => setOffsets(value => value.slice(0, -1))}>Предыдущая</button>
       <span>Смещение {offset}</span>
-      <button type="button" disabled={!truncated || !count} onClick={() => setOffsets(value => [...value, data![section] + count])}>Следующая</button>
+      <button className={adminStyles.secondaryButton} type="button" disabled={!truncated || !count} onClick={() => setOffsets(value => [...value, data![section] + count])}>Следующая</button>
     </nav> : null}
   </details>;
 }
