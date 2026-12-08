@@ -4,7 +4,7 @@ import type { CohortSource } from '../invitationSources/useInvitationCohort';
 import { isUserUuid } from '../userWorkspace/userUuid';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminInviteRequest, AdminInviteSummary, AdminPlanSummary } from '@wg-paid/api';
+import type { AdminInviteRequest, AdminInviteSummary } from '@wg-paid/api';
 import { ModalDialog } from '../../components/ModalDialog';
 import { StatusBadge } from '../../components/StatusBadge';
 import {
@@ -23,6 +23,7 @@ import {
 import { BulkInviteCampaigns } from './BulkInviteCampaigns';
 import { InviteOriginFilters } from './InviteOriginFilters';
 import { filterInvitesByOrigin } from './inviteDomain';
+import { type QuantityBounds, defaultQuantity, quantityBounds, quantityIsValid } from './inviteQuantity';
 import inviteStyles from './Invites.module.css';
 import styles from '../../app/Admin.module.css';
 
@@ -56,34 +57,6 @@ interface InviteRowProps {
 const plansKey = ['admin', 'plans'] as const;
 const invitesKey = ['admin', 'invites'] as const;
 const defaultOrigins: Array<InviteOrigin> = ['user', 'admin'];
-
-type QuantityBounds =
-  | { kind: 'commercial'; min: number; max: number }
-  | { kind: 'noncommercial'; min: 0; max?: undefined }
-  | { kind: 'invalid'; message: string };
-
-function quantityBounds(plan: AdminPlanSummary | undefined): QuantityBounds {
-  if (!plan) return { kind: 'invalid', message: 'Plan quantity rules are unavailable.' };
-  const min = plan.commercial_min_quantity;
-  const max = plan.commercial_max_quantity;
-  if (min === null && max === null) return { kind: 'noncommercial', min: 0 };
-  if (!Number.isInteger(min) || !Number.isInteger(max) || min! < 1 || max! < min!) {
-    return { kind: 'invalid', message: 'This plan has invalid Commercial quantity bounds.' };
-  }
-  return { kind: 'commercial', min: min!, max: max! };
-}
-
-function defaultQuantity(plan: AdminPlanSummary) {
-  const bounds = quantityBounds(plan);
-  return bounds.kind === 'commercial'
-    ? Math.min(bounds.max, Math.max(bounds.min, plan.default_wireguard_limit))
-    : plan.default_wireguard_limit;
-}
-
-function quantityIsValid(value: number, bounds: QuantityBounds) {
-  return bounds.kind !== 'invalid' && Number.isInteger(value) && value >= bounds.min
-    && (bounds.kind !== 'commercial' || value <= bounds.max);
-}
 
 function formatDate(value: string | null) {
   return value ? new Date(value).toLocaleString() : 'No expiration';

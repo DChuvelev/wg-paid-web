@@ -69,7 +69,7 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('afad0b3c69eb8515e37a184ffe60f97ad5f2ce63304684c7e17f3ab62833efd4');
+      .toBe('874d7c016af4d13c6f3245e37b1c1bdc61dc2a2fec018a98aead21c2d37ec0cb');
     expect(Object.keys(document.paths)).toHaveLength(93);
     expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 136 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
@@ -341,4 +341,20 @@ test('pins the two workspace reads and independent nonnegative history offsets',
     { name: 'origin', required: true, schema: { enum: ['user', 'campaign'] } },
     { name: 'source_id', required: true, schema: { format: 'uuid' } }
   ]);
+});
+
+test('L9A adds exactly the two campaign quantity properties and the response requirement', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  const document = parseJsonForCanonicalization(source);
+  const { AdminBulkInviteCreateRequest: request, AdminBulkInviteSummary: summary } = document.components.schemas;
+  const property = 'wireguard_profile_limit';
+  expect(canonicalizeJson(request.properties[property]))
+    .toBe('{"default":1,"minimum":1.0,"title":"Wireguard Profile Limit","type":"integer"}');
+  expect(summary.properties[property]).toEqual({ title: 'Wireguard Profile Limit', type: 'integer' });
+  expect(request.required).not.toContain(property);
+  expect(summary.required.filter((field) => field === property)).toHaveLength(1);
+  delete request.properties[property];
+  delete summary.properties[property];
+  summary.required.splice(summary.required.indexOf(property), 1);
+  expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
 });

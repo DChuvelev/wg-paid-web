@@ -3,7 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HashRouter } from 'react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import type { AdminBulkInviteSummary, AdminInviteSummary, AdminProtocolLimitUpdateResponse, AdminRuntimeConnectionsResponse, AdminUserDeleteResponse, AdminUserSummary, ConfigurationSummary, ProfileSummary } from '@wg-paid/api';
+import type { AdminBulkInviteSummary, AdminInviteSummary, AdminPlanSummary, AdminProtocolLimitUpdateResponse, AdminRuntimeConnectionsResponse, AdminUserDeleteResponse, AdminUserSummary, ConfigurationSummary, ProfileSummary } from '@wg-paid/api';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App';
 import {
@@ -60,7 +60,7 @@ const campaign: AdminBulkInviteSummary = {
   campaign_id: 'campaign-1', created_at: '2026-09-01T00:00:00Z', expires_at: '2026-10-01T00:00:00Z',
   label: 'Conference 2026', max_registrations: 350, plan_id: commercialPlan.id,
   recipient_referral_limit: 3, recipient_referrals_enabled: true, revoked_at: null,
-  state: 'active', trial_days: 3, used_count: 127
+  state: 'active', trial_days: 3, used_count: 127, wireguard_profile_limit: 1
 };
 
 function makeInvite(inviteId: string, state: AdminInviteSummary['state'], intendedEmail: string): AdminInviteSummary {
@@ -779,7 +779,7 @@ describe('admin session and invites', () => {
       ...invite,
       bulk_campaign_id: 'campaign-parent', bulk_campaign_label: 'Conference Parent',
       can_change_email: false, can_reissue_share_link: false, can_resend: false, can_revoke: false,
-      intended_email: 'participant@example.test', invite_id: 'campaign-child', origin: 'campaign'
+      intended_email: 'participant@example.test', invite_id: 'campaign-child', origin: 'campaign', wireguard_profile_limit: 3
     };
     vi.mocked(loadInvites).mockImplementation(async (origins) => origins.includes('campaign') ? [child] : []);
     await renderInvitesDashboard();
@@ -788,6 +788,7 @@ describe('admin session and invites', () => {
     const row = email.closest('article')!;
     expect(within(row.querySelector('[data-invite-cell="Source"]') as HTMLElement).getByText('Campaign')).toBeInTheDocument();
     expect(within(row).getAllByText('Conference Parent')).toHaveLength(1);
+    expect(row.querySelector('[data-invite-cell="Limits"]')).toHaveTextContent('3 configurations');
     expect(within(row).queryByText('Created by')).toBeNull();
     expect(within(row).queryByText('Parent campaign')).toBeNull();
     expect(within(row).queryByRole('button', { name: 'Resend email' })).toBeNull();
@@ -841,6 +842,7 @@ describe('admin session and invites', () => {
     expect(dataset).not.toContainElement(screen.getByRole('group', { name: 'Show invite sources' }));
     expect(within(campaigns).queryByRole('combobox', { name: 'Campaign plan' })).toBeNull();
     expect(await within(campaigns).findByText('Commercial')).not.toBeNull();
+    expect(within(campaigns).getByRole('spinbutton', { name: 'Free devices per attendee' })).toHaveValue(1);
     await waitFor(() => expect((within(campaigns).getByRole('button', { name: 'Create campaign' }) as HTMLButtonElement).disabled).toBe(true));
     fireEvent.change(within(campaigns).getByLabelText('Label'), { target: { value: 'Conference 2026' } });
     fireEvent.change(within(campaigns).getByLabelText('Maximum registrations'), { target: { value: '350' } });
@@ -857,7 +859,7 @@ describe('admin session and invites', () => {
     expect(createBulkInviteCampaign).toHaveBeenCalledWith({
       expires_at: new Date('2026-10-01T12:00').toISOString(), label: 'Conference 2026',
       max_registrations: 350, plan_id: commercialPlan.id, recipient_referral_limit: 3,
-      recipient_referrals_enabled: true, trial_days: 3
+      recipient_referrals_enabled: true, trial_days: 3, wireguard_profile_limit: 1
     });
     expect(createBulkInviteCampaign).not.toHaveBeenCalledWith(expect.objectContaining({ plan_id: trustedPilot.id }));
     expect(screen.getByRole('alert').textContent).toContain('IMPORTANT: Save this link or QR now.');
@@ -905,7 +907,8 @@ describe('admin session and invites', () => {
       plan_id: commercialPlan.id,
       recipient_referral_limit: 8,
       recipient_referrals_enabled: false,
-      trial_days: 4
+      trial_days: 4,
+      wireguard_profile_limit: 1
     }));
   });
 
@@ -920,6 +923,112 @@ describe('admin session and invites', () => {
     expect(within(campaigns).getByRole('alert').textContent).toContain('No eligible plan is available');
     expect(within(campaigns).queryByRole('combobox', { name: 'Campaign plan' })).toBeNull();
     expect(createBulkInviteCampaign).not.toHaveBeenCalled();
+  });
+
+  async function fillCampaignForm() {
+    await renderInvitesDashboard();
+    const region = within(screen.getByRole('region', { name: 'Bulk Invite Campaigns' }));
+    const input = region.getByRole('spinbutton', { name: 'Free devices per attendee' });
+    const create = region.getByRole('button', { name: 'Create campaign' });
+    fireEvent.change(region.getByLabelText('Label'), { target: { value: 'Synthetic trial' } });
+    fireEvent.change(region.getByLabelText('Expires at'), { target: { value: '2030-10-01T12:00' } });
+    return { region, input, create, form: create.closest('form')! };
+  }
+
+  test.each([2, 3])('submits %i and shows the saved quantities in the result and list', async (quantity) => {
+    const saved = { ...campaign, wireguard_profile_limit: quantity };
+    vi.mocked(createBulkInviteCampaign).mockImplementationOnce(async () => {
+      vi.mocked(loadBulkInviteCampaigns).mockResolvedValue([saved]);
+      return { campaign: saved, campaign_token: 'synthetic-campaign-token' };
+    });
+    const { region, input, create } = await fillCampaignForm();
+    expect(input).toHaveAttribute('min', '1');
+    expect(input).toHaveAttribute('max', '3');
+    fireEvent.change(input, { target: { value: String(quantity) } });
+    fireEvent.click(create);
+    expect(await region.findByText(`Free devices per attendee: ${quantity}`)).toBeVisible();
+    expect(createBulkInviteCampaign).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ wireguard_profile_limit: quantity }));
+    expect(input).toHaveValue(1);
+    fireEvent.click(await region.findByText('Existing campaigns (1)'));
+    const row = within(region.getByRole('article'));
+    expect(row.getByText('Free devices per attendee').nextElementSibling).toHaveTextContent(new RegExp(`^${quantity}$`));
+    expect(row.queryByRole('button', { name: /edit|change/i })).toBeNull();
+  });
+
+  test('uses narrower bounds for the default and rejects empty, fractional and out-of-range quantities on submit', async () => {
+    vi.mocked(loadPlans).mockResolvedValue([{ ...commercialPlan, commercial_min_quantity: 2, commercial_max_quantity: 2, default_wireguard_limit: 1 }]);
+    const { input, create, form } = await fillCampaignForm();
+    expect(input).toHaveValue(2);
+    expect(input).toHaveAttribute('min', '2');
+    expect(input).toHaveAttribute('max', '2');
+    expect(input).toBeRequired();
+    expect(create).toBeEnabled();
+    for (const value of ['', '2.5', '1', '3']) {
+      fireEvent.change(input, { target: { value } });
+      expect(create).toBeDisabled();
+      fireEvent.submit(form);
+    }
+    expect(createBulkInviteCampaign).not.toHaveBeenCalled();
+  });
+
+  test('accepts a quantity above three when the active offer allows it', async () => {
+    vi.mocked(loadPlans).mockResolvedValue([{ ...commercialPlan, commercial_max_quantity: 5 }]);
+    const { input, create } = await fillCampaignForm();
+    expect(input).toHaveAttribute('max', '5');
+    fireEvent.change(input, { target: { value: '5' } });
+    expect(create).toBeEnabled();
+    fireEvent.click(create);
+    await waitFor(() => expect(createBulkInviteCampaign)
+      .toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ wireguard_profile_limit: 5 })));
+  });
+
+  test('shows unavailable when the server omits the saved quantity', async () => {
+    const saved = { ...campaign };
+    Reflect.deleteProperty(saved, 'wireguard_profile_limit');
+    vi.mocked(createBulkInviteCampaign).mockImplementationOnce(async () => {
+      vi.mocked(loadBulkInviteCampaigns).mockResolvedValue([saved]);
+      return { campaign: saved, campaign_token: 'synthetic-campaign-token' };
+    });
+    const { region, create } = await fillCampaignForm();
+    fireEvent.click(create);
+    expect(await region.findByText('Free devices per attendee: Unavailable')).toBeVisible();
+    fireEvent.click(await region.findByText('Existing campaigns (1)'));
+    expect(within(region.getByRole('article')).getByText('Unavailable')).toBeVisible();
+  });
+
+  test.each([
+    { scenario: 'missing minimum', bounds: { commercial_min_quantity: undefined } },
+    { scenario: 'missing maximum', bounds: { commercial_max_quantity: undefined } },
+    { scenario: 'null bounds', bounds: { commercial_min_quantity: null, commercial_max_quantity: null } },
+    { scenario: 'null maximum', bounds: { commercial_max_quantity: null } },
+    { scenario: 'fractional maximum', bounds: { commercial_max_quantity: 2.5 } },
+    { scenario: 'inverted bounds', bounds: { commercial_min_quantity: 4 } },
+    { scenario: 'nonpositive minimum', bounds: { commercial_min_quantity: 0 } }
+  ])('fails closed with $scenario', async ({ bounds }) => {
+    // The test simulates malformed server data beyond the generated type.
+    vi.mocked(loadPlans).mockResolvedValue([{ ...commercialPlan, ...bounds } as AdminPlanSummary]);
+    const { region, input, create, form } = await fillCampaignForm();
+    expect(input).toBeDisabled();
+    expect(create).toBeDisabled();
+    expect(region.getByRole('alert')).toHaveTextContent('requires valid free-device quantity bounds');
+    fireEvent.submit(form);
+    expect(createBulkInviteCampaign).not.toHaveBeenCalled();
+  });
+
+  test('preserves the chosen quantity on a create error and handles an expired session', async () => {
+    vi.mocked(createBulkInviteCampaign)
+      .mockRejectedValueOnce(new AdminApiError(422, 'Invalid trial quantity'))
+      .mockRejectedValueOnce(new AdminApiError(401, 'Admin session expired.'));
+    const { region, input, create } = await fillCampaignForm();
+    fireEvent.change(input, { target: { value: '3' } });
+    fireEvent.click(create);
+    expect(await region.findByText('Invalid trial quantity')).toBeVisible();
+    expect(input).toHaveValue(3);
+    expect(region.queryByText(/Campaign created:/)).toBeNull();
+    fireEvent.click(create);
+    await screen.findByRole('heading', { name: 'Admin portal' });
+    expect(createBulkInviteCampaign).toHaveBeenCalledTimes(2);
+    expect(createBulkInviteCampaign).toHaveBeenLastCalledWith(expect.objectContaining({ wireguard_profile_limit: 3 }));
   });
 
   test('renders returned attendee referral policy truthfully', async () => {

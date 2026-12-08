@@ -191,6 +191,10 @@ export type AdminBulkInviteCreateRequest = {
      * Trial Days
      */
     trial_days: number;
+    /**
+     * Wireguard Profile Limit
+     */
+    wireguard_profile_limit?: number;
 };
 
 /**
@@ -256,6 +260,10 @@ export type AdminBulkInviteSummary = {
      * Used Count
      */
     used_count: number;
+    /**
+     * Wireguard Profile Limit
+     */
+    wireguard_profile_limit: number;
 };
 
 /**

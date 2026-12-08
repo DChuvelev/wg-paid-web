@@ -13,6 +13,7 @@ import {
 } from '../../lib/adminApi';
 import adminStyles from '../../app/Admin.module.css';
 import { BulkInviteCreateResult } from './BulkInviteCreateResult';
+import { quantityBounds, quantityIsValid } from './inviteQuantity';
 import styles from './Invites.module.css';
 
 const campaignsKey = ['admin', 'bulk-invites'] as const;
@@ -33,6 +34,7 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
   const [label, setLabel] = useState('');
   const [maxRegistrations, setMaxRegistrations] = useState(1);
   const [trialDays, setTrialDays] = useState(1);
+  const [quantityDraft, setQuantityDraft] = useState<string | null>(null);
   const [recipientReferralsEnabled, setRecipientReferralsEnabled] = useState(true);
   const [recipientReferralLimit, setRecipientReferralLimit] = useState('3');
   const [expiresAt, setExpiresAt] = useState('');
@@ -48,6 +50,11 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
   });
 
   const commercialPlan = plans?.find((plan) => plan.code === 'commercial-rub-v1' && plan.active);
+
+  const bounds = quantityBounds(commercialPlan);
+  const quantityValue = quantityDraft ?? (bounds.kind === 'commercial' ? String(bounds.min) : '');
+  const quantity = quantityValue.trim() === '' ? NaN : Number(quantityValue);
+  const validQuantity = bounds.kind === 'commercial' && quantityIsValid(quantity, bounds);
 
   useEffect(() => {
     if (isUnauthorized(campaignsQuery.error)) onSessionExpired();
@@ -65,6 +72,7 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
     onSuccess: async (result) => {
       setCreateResult(result);
       setLabel('');
+      setQuantityDraft(null);
       setRecipientReferralsEnabled(true);
       setRecipientReferralLimit('3');
       setStatus('Bulk invite campaign created. Save its one-time link now.');
@@ -88,7 +96,7 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const referralLimit = Number(recipientReferralLimit);
-    if (!commercialPlan || !expiresAt || createMutation.isPending
+    if (!commercialPlan || !validQuantity || !expiresAt || createMutation.isPending
       || !/^\d+$/.test(recipientReferralLimit) || !Number.isInteger(referralLimit)) return;
     const body: AdminBulkInviteCreateRequest = {
       expires_at: new Date(expiresAt).toISOString(),
@@ -97,7 +105,8 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
       plan_id: commercialPlan.id,
       recipient_referral_limit: referralLimit,
       recipient_referrals_enabled: recipientReferralsEnabled,
-      trial_days: trialDays
+      trial_days: trialDays,
+      wireguard_profile_limit: quantity
     };
     setStatus('Creating bulk invite campaign…');
     createMutation.mutate(body);
@@ -112,7 +121,8 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
     && Number.isInteger(maxRegistrations) && maxRegistrations >= 1 && maxRegistrations <= 10000
     && Number.isInteger(trialDays) && trialDays >= 1 && trialDays <= 30
     && /^\d+$/.test(recipientReferralLimit) && Number.isInteger(Number(recipientReferralLimit))
-    && Boolean(commercialPlan && expiresAt);
+    && validQuantity
+    && Boolean(expiresAt);
 
   return (
     <section className={styles.campaigns} aria-labelledby="bulk-invite-campaigns-title">
@@ -140,6 +150,25 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
           <label className={`${adminStyles.field} ${styles.campaignTrialField}`}>
             <span>Trial days</span>
             <input max="30" min="1" required type="number" value={trialDays} onChange={(event) => setTrialDays(event.target.valueAsNumber)} />
+          </label>
+          <label className={`${adminStyles.field} ${styles.campaignQuantityField}`}>
+            <span>Free devices per attendee</span>
+            <input
+              aria-describedby="campaign-quantity-help"
+              aria-label="Free devices per attendee"
+              disabled={bounds.kind !== 'commercial'}
+              inputMode="numeric"
+              max={bounds.kind === 'commercial' ? bounds.max : undefined}
+              min={bounds.kind === 'commercial' ? bounds.min : undefined}
+              required
+              step="1"
+              type="number"
+              value={quantityValue}
+              onChange={(event) => setQuantityDraft(event.target.value)}
+            />
+            <small id="campaign-quantity-help">
+              Each device is one WG/AWG configuration for the attendee’s trial. Registration and invitation limits are separate.
+            </small>
           </label>
           <label className={`${adminStyles.field} ${styles.campaignExpiresField}`}>
             <span>Expires at</span>
@@ -177,6 +206,12 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
         </p>
       ) : null}
 
+      {commercialPlan && bounds.kind !== 'commercial' ? (
+        <p className={adminStyles.fieldError} role="alert">
+          Campaign creation requires valid free-device quantity bounds on the active Commercial plan.
+        </p>
+      ) : null}
+
       {status || campaignsQuery.isPending || campaignsQuery.isError ? <p className={adminStyles.statusLine} role="status" aria-live="polite">
         {status || (campaignsQuery.isPending ? 'Loading campaigns…' : campaignsQuery.isError ? 'Unable to load campaigns.' : '')}
       </p> : null}
@@ -194,6 +229,7 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort 
               </div>
               <dl>
                 <div><dt>Trial</dt><dd>{campaign.trial_days} days</dd></div>
+                <div><dt>Free devices per attendee</dt><dd>{campaign.wireguard_profile_limit ?? 'Unavailable'}</dd></div>
                 <div><dt>Expires</dt><dd>{formatDate(campaign.expires_at)}</dd></div>
                 <div><dt>Plan</dt><dd>{planName(campaign.plan_id)}</dd></div>
                 <div>

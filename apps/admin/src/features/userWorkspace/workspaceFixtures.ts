@@ -14,7 +14,7 @@ export const campaign: AdminBulkInviteSummary = {
   campaign_id: campaignId, label: 'Декабрьский пилот', plan_id: 'sample-plan',
   max_registrations: 9, used_count: 7, trial_days: 7, recipient_referrals_enabled: true,
   recipient_referral_limit: 3, expires_at: '2027-01-08T10:00:00Z', revoked_at: null,
-  created_at: at, state: 'active'
+  created_at: at, state: 'active', wireguard_profile_limit: 2
 };
 
 export const userInvite: AdminInviteSummary = {

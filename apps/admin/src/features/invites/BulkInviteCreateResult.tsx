@@ -46,6 +46,7 @@ export function BulkInviteCreateResult({ result }: BulkInviteCreateResultProps) 
         <span>There is only one active share link for this campaign.</span>
       </div>
       <h4 id="campaign-created-title">Campaign created: {result.campaign.label}</h4>
+      <div>Free devices per attendee: {result.campaign.wireguard_profile_limit ?? 'Unavailable'}</div>
       <div className={styles.campaignShareLayout}>
         <div className={styles.campaignShareText}>
           <code>{url}</code>

@@ -28,7 +28,18 @@ test('pins authoritative source and exact deterministic GET-only Billing closure
   for (const [name, historical] of Object.entries(source.components.schemas)) {
     const schema = current.components.schemas[name];
     const { properties, ...rest } = historical;
-    if (properties) {
+    if (name === 'AdminBulkInviteSummary') {
+      expect(properties).not.toHaveProperty('wireguard_profile_limit');
+      expect(schema).toEqual({
+        ...rest,
+        properties: {
+          ...properties,
+          wireguard_profile_limit: { title: 'Wireguard Profile Limit', type: 'integer' }
+        },
+        required: rest.required.flatMap((field) =>
+          field === 'trial_days' ? [field, 'wireguard_profile_limit'] : [field])
+      });
+    } else if (properties) {
       expect(schema).toEqual({ ...rest, properties: expect.objectContaining(properties) });
     } else {
       expect(schema).toEqual(historical);

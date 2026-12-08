@@ -53,3 +53,18 @@ Unknown states remain visible with their original names and have no action butto
 The generator verifies the deterministic four-GET, 17-schema `billing.json` projection
 of the L5 input. Applications use `@wg-paid/api/billing`.
 `VM121.billing-r01a.source.json` and `Billing-R01A.provenance.txt` preserve the historical import.
+
+## L9A Admin campaign quantity
+
+The current input is the verbatim offline `openapi-target.json` supplied in
+`L9A_CODEX_FRONTEND_HANDOFF.zip`. Its canonical hash was confirmed by the
+production postcheck for `STEP_050M07P29L9A_R02_VM121_BULK_TRIAL_QUANTITY`
+(PASS, RC=0). VM121 source `c1310c5eff88bf0483809ec0b523254dc00d6dda`,
+tree `b612465d7ffec436230b57657ee29cf4b9216a10`, migration `0028_bulk_trial_quantity`.
+
+- OpenAPI 3.1.0, 93 paths, 104 operations, 136 schemas
+- Raw SHA-256 `874d7c016af4d13c6f3245e37b1c1bdc61dc2a2fec018a98aead21c2d37ec0cb`
+- Canonical SHA-256 `9f82a0bd5bc44165924f78d4aee6ed87ee99e6c433aa064bf3a1d4fb3a8b5cce`
+- The only schema changes add optional `wireguard_profile_limit` to
+  `AdminBulkInviteCreateRequest` and required `wireguard_profile_limit` to
+  `AdminBulkInviteSummary`. The Billing projection remains byte-identical.
