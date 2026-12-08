@@ -1823,6 +1823,20 @@ describe('user workspace and invitation cohorts', () => {
     expect(dialog.queryByText(/Месяцы начислены/)).toBeNull();
   });
 
+  test('opens Users from cohort with the exact source UUID', async () => {
+    window.history.replaceState(null, '', '/#/invites');
+    vi.mocked(loadInvites).mockResolvedValue([userInvite]);
+    renderAdmin();
+    fireEvent.click(await screen.findByRole('button', { name: 'Статистика приглашений' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(await dialog.findByRole('link', { name: 'Открыть Users' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/users'));
+    await waitFor(() => expect(loadUsers).toHaveBeenLastCalledWith({
+      query: '', invited_by_origin: 'user', invited_by_user_id: userA, limit: 100, offset: 0,
+      sortBy: 'created_at', sortDir: 'desc'
+    }, expect.any(AbortSignal)));
+  });
+
   test('loads statistics only on demand and applies the exact campaign to existing Connections controls', async () => {
     const snapshot = workspace().runtime;
     snapshot.rows.push({ ...snapshot.rows[0]!, profile_id: userB, email: 'campaign@example.test',
