@@ -1,6 +1,6 @@
 # Pinned FastAPI contract
 
-The owner-provided L5 R02 export is the current pinned input. It accompanies VM121 source
+The owner-provided L5 R02 export is the base of the current pinned input. It accompanies VM121 source
 `c53b7934575a518e0cc776719e237679b0e3ed23`, tree
 `d04d4b0f95b01735543a6a55379d08141c22d8fc`, schema `0027_personal_mail_kinds`.
 
@@ -11,6 +11,20 @@ The owner-provided L5 R02 export is the current pinned input. It accompanies VM1
 `B4.provenance.txt` records the prior pin.
 
 After a deliberate verified import, run `npm run generate:api`. This command fails closed on a pin mismatch and uses the installed `@hey-api/openapi-ts` with `openapi-ts.config.ts` to generate types, Fetch client infrastructure, and SDK bindings in `packages/api/src/generated`. Never edit generated files manually.
+
+## L8B/L8C Admin workspace
+
+The owner-provided handoff subset (raw SHA-256
+`9a97c2132c50dbbfaaad1dcfc1ed94e86587744e81cc3420a90a167bb7eef686`) adds two GETs and
+the `ActorEvent`, `CohortResponse`, and `UserWorkspace` schemas to the L5 input.
+All overlapping schemas and the existing user PATCH and DELETE match the base.
+VM121 source `468ac71fc8c69e9f13e4b117f501a53a299c3028`, tree
+`68079e9d5ec30fe6be41041e45c028ab8a83bfe3`, schema 0027.
+
+- OpenAPI 3.1.0, 93 paths, 104 operations, 136 schemas
+- Merged raw SHA-256 `afad0b3c69eb8515e37a184ffe60f97ad5f2ce63304684c7e17f3ab62833efd4`
+- Canonical SHA-256 `cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f`
+- Billing projection is byte-identical to the L5 pin.
 
 ## B7C Admin broadcasts supplement
 

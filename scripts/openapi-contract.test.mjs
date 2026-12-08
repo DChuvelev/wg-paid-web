@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('f57f6528cd579fdbfc5cb20cff565a4bfa308054317071b4c1c49ce62af1a457');
-    expect(Object.keys(document.paths)).toHaveLength(92);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 92, operations: 102, schemas: 133 });
+      .toBe('afad0b3c69eb8515e37a184ffe60f97ad5f2ce63304684c7e17f3ab62833efd4');
+    expect(Object.keys(document.paths)).toHaveLength(93);
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 136 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -323,4 +323,22 @@ test('pins new earned operations and the public/private L5 response boundary', a
   expect(Object.keys(schemas.BonusHistoryRow.properties).sort()).toEqual(['consumed_at', 'earned_at', 'invitee_display_name']);
   expect(schemas.AdminRuntimeConnectionsResponse.properties.selectors.items.$ref).toBe('#/components/schemas/AdminExitSelectorRow');
   expect(Object.keys(schemas.RoutingExitSummary.properties).sort()).toEqual(['display_name', 'selector']);
+});
+
+test('pins the two workspace reads and independent nonnegative history offsets', async () => {
+  const d = JSON.parse(await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8'));
+  const detail = d.paths['/v2/admin/users/{user_id}'];
+  const cohort = d.paths['/v2/admin/invitation-cohort'];
+  expect(Object.keys(detail)).toEqual(['delete', 'get', 'patch']);
+  expect(Object.keys(cohort)).toEqual(['get']);
+  const query = Object.fromEntries(detail.get.parameters.filter(p => p.in === 'query').map(p => [p.name, p.schema]));
+  expect(Object.keys(query)).toEqual(['limit', 'payments_offset', 'mail_offset', 'events_offset']);
+  expect(query.limit).toMatchObject({ minimum: 1, maximum: 100, default: 50 });
+  for (const offset of ['payments_offset', 'mail_offset', 'events_offset']) {
+    expect(query[offset]).toMatchObject({ minimum: 0, default: 0, type: 'integer' });
+  }
+  expect(cohort.get.parameters.filter(p => p.in === 'query')).toMatchObject([
+    { name: 'origin', required: true, schema: { enum: ['user', 'campaign'] } },
+    { name: 'source_id', required: true, schema: { format: 'uuid' } }
+  ]);
 });

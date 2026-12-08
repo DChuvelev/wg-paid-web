@@ -1,3 +1,4 @@
+import { UserIdentityLink } from '../userWorkspace/UserIdentityLink';
 import type { AdminRuntimeConnectionRow } from '@wg-paid/api';
 import { activeRowsForSelector, configurationName, protocolBadge, selectors } from './connectionsDomain';
 import adminStyles from '../../app/Admin.module.css';
@@ -17,9 +18,9 @@ export function SelectorLoadView({ rows }: { rows: Array<AdminRuntimeConnectionR
                   <li key={row.profile_id}>
                     <div className={styles.selectorIdentity}>
                       <span className={styles.protocolBadge}>{protocolBadge(row.protocol)}</span>
-                      <span>{row.display_name ? <strong>{row.display_name}</strong> : row.email}</span>
+                      <span><UserIdentityLink id={row.user_id}>{row.display_name ? <strong>{row.display_name}</strong> : row.email}</UserIdentityLink></span>
                     </div>
-                    {row.display_name ? <span>{row.email}</span> : null}
+                    {row.display_name ? <span><UserIdentityLink id={row.user_id}>{row.email}</UserIdentityLink></span> : null}
                     <strong className={styles.selectorConfiguration}>
                       {configurationName({ label: row.configuration_label, ordinal: row.configuration_ordinal })}
                     </strong>

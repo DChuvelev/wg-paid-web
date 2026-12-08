@@ -1,3 +1,4 @@
+import { MemoryRouter } from 'react-router';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
@@ -208,4 +209,32 @@ test('keeps all 12 UTC weeks, counts, phases and the incomplete week in the char
   expect(rows[11]).toHaveTextContent('После запуска · неполная неделя');
   expect(rows[0]?.querySelector<HTMLElement>('[data-phase] span')?.style.width).toBe('0%');
   expect(rows[11]?.querySelector<HTMLElement>('[data-phase] span')?.style.width).toBe('100%');
+});
+
+test('links Billing account, payment and referral identity only by user UUID', async () => {
+  const invitee = '10000000-0000-4000-8000-000000000033';
+  vi.mocked(loadBillingPayments).mockResolvedValue({
+    ...payments, rows: [
+      { ...payments.rows[0]!, email: 'detached@example.test' },
+      { ...payments.rows[0]!, payment_id: 'attached-payment', email: 'paying@example.test', user_id: invitee,
+        category: 'commercial', billing_account_id: account.billing_account_id }
+    ]
+  });
+  vi.mocked(loadBillingAccount).mockResolvedValue({
+    as_of_utc: at, account, timeline: [], timeline_truncated: false, reminder_delivery_read_tracking: false,
+    referral_audit: [{ invite_id: 'referral', invitee_display_name: 'Synthetic invitee', invitee_user_id: invitee,
+      invitee_account_id: null, issued_at: at, registered_at: at, grant_id: null, qualifying_payment_id: null,
+      earned_at: null, consumed_at: null, period_start: null, period_end: null }]
+  });
+  render(<QueryClientProvider client={new QueryClient()}><MemoryRouter>
+    <BillingPanel onSessionExpired={vi.fn()} />
+  </MemoryRouter></QueryClientProvider>);
+  expect(await screen.findByRole('link', { name: account.email! })).toHaveAttribute('href', expect.stringContaining(account.user_id));
+  expect(await screen.findByRole('link', { name: 'paying@example.test' })).toHaveAttribute('href', expect.stringContaining(invitee));
+  expect(screen.getByText('detached@example.test')).toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'detached@example.test' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: account.email! }));
+  expect(loadBillingAccount).toHaveBeenCalledWith(account.billing_account_id, 50, expect.any(AbortSignal));
+  fireEvent.click(await screen.findByText('Реферальная история'));
+  expect(screen.getByRole('link', { name: 'Synthetic invitee' })).toHaveAttribute('href', expect.stringContaining(invitee));
 });

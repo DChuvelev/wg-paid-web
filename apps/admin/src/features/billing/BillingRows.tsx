@@ -1,8 +1,9 @@
+import { UserIdentityLink } from '../userWorkspace/UserIdentityLink';
 import type { BillingAccountRow, BillingPaymentRow } from '@wg-paid/api/billing';
 import { PersonalMailCounts } from '../../components/PersonalMailCounts';
 import { billingPresentation } from './billingDomain';
 import styles from './Billing.module.css';
-export function AccountFields({ account: a }: { account: BillingAccountRow }) {
+export function AccountFields({ account: a, workspace = false }: { account: BillingAccountRow; workspace?: boolean }) {
   const { t, time, money, label, locale } = billingPresentation();
   const c = a.category === 'commercial' ? a.commercial : null;
   const settlement = a.category === 'commercial' ? a.settlement : null;
@@ -20,6 +21,8 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
       <div><dt>{t("Источник периода / покрытие", "Period source / coverage")}</dt><dd>{label(c.current_period_source)} / {label(c.coverage_state)}</dd></div>
       <div><dt>{t("Месяцы начислены / использованы / доступны", "Months earned / used / available")}</dt><dd>{c.earned_months_total} / {c.consumed_months_total} / {c.available_months}</dd></div>
       <div><dt>{t("Все прямые регистрации / регистрации программы", "Direct registrations / program registrations")}</dt><dd>{c.direct_registrations} / {c.program_registrations}</dd></div>
+      {workspace ? <div><dt>{t("Блокировка сверки / требуется реактивация оплатой", "Settlement blocked / paid reactivation required")}</dt>
+        <dd>{c.settlement_blocked ? t("Да", "Yes") : t("Нет", "No")} / {c.paid_reactivation_required ? t("Да", "Yes") : t("Нет", "No")}</dd></div> : null}
       {c.earned_retirement_target_quantity !== null ? <div>
         <dt>{t("Запланированное уменьшение", "Scheduled reduction")}</dt><dd>{c.earned_retirement_target_quantity} · {time(c.earned_retirement_effective_at)}
           {c.earned_retirement_configuration_ids.length ? <details><summary>{t("Идентификаторы конфигураций", "Configuration IDs")}</summary>
@@ -33,7 +36,7 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
       <p>{t("Граница:", "Boundary:")} {time(settlement.boundary_at)} · {settlement.boundary_due ? t("наступила", "reached") : t("ожидается", "pending")} · {settlement.boundary_age_seconds} {t("с", "s")}</p>
       <p>{t("Неразрешённые:", "Unresolved:")} {settlement.unresolved_count} · {t("без привязки:", "unbound:")} {settlement.unbound_count}</p>
     </dd></div> : null}
-    {a.category === 'commercial' && a.personal_mail_counts ? <div><dt>{t("Персональная почта", "Personal mail")}</dt><dd><PersonalMailCounts counts={a.personal_mail_counts} ru={locale === 'ru'} /></dd></div> : null}
+    {!workspace && a.category === 'commercial' && a.personal_mail_counts ? <div><dt>{t("Персональная почта", "Personal mail")}</dt><dd><PersonalMailCounts counts={a.personal_mail_counts} ru={locale === 'ru'} /></dd></div> : null}
     <div><dt>{t("Последний подтверждённый платёж", "Last confirmed payment")}</dt><dd>{money(a.last_succeeded_payment_amount_kopeks)} · {time(a.last_succeeded_payment_at_utc)}</dd></div>
     <div><dt>{t("Последняя запись об отправке напоминания", "Last recorded reminder send")}</dt><dd>{a.last_reminder_sent_at_utc ? time(a.last_reminder_sent_at_utc) : t("Нет записи об отправке; это не доказательство неотправки", "No send record; the send status is unknown")}</dd></div>
     <div><dt>{t("Напоминание для текущего периода", "Reminder for current period")}</dt><dd>{a.current_period_reminder_sent_at_utc ? time(a.current_period_reminder_sent_at_utc) : t("Нет записи об отправке", "No send record")}</dd></div>
@@ -43,7 +46,8 @@ export function AccountFields({ account: a }: { account: BillingAccountRow }) {
 export function BillingAccounts({ rows, select }: { rows: BillingAccountRow[]; select: (id: string) => void }) {
   const { t, time, money, label } = billingPresentation();
   return <table className={styles.rows} aria-label={t("Состояние Billing аккаунтов", "Billing account status")}><colgroup><col className={styles.subjectColumn} /><col className={styles.detailColumn} /></colgroup><thead><tr><th>{t("Аккаунт", "Account")}</th><th>{t("Подписка и записи", "Subscription and records")}</th></tr></thead><tbody>{rows.map(a => <tr className={styles.row} key={a.billing_account_id}>
-    <td><button type="button" onClick={() => select(a.billing_account_id)}>{a.email ?? a.display_name ?? t("Аккаунт без email", "Account without email")}</button><p>{a.display_name ?? t("Имя не указано", "Unnamed")} · {label(a.status)} · {label(a.category)}</p></td>
+    <td><UserIdentityLink id={a.user_id}>{a.email ?? a.display_name ?? t("Аккаунт без email", "Account without email")}</UserIdentityLink>
+      <button type="button" aria-label={a.email ?? a.display_name ?? t("Аккаунт без email", "Account without email")} onClick={() => select(a.billing_account_id)}>{t("Сведения Billing", "Billing details")}</button><p>{a.display_name ?? t("Имя не указано", "Unnamed")} · {label(a.status)} · {label(a.category)}</p></td>
     <td><p>{t("Текущий период до:", "Current period ends:")} {time(a.current_period_end_utc)}</p><p>{t("Последний платёж:", "Last payment:")} {money(a.last_succeeded_payment_amount_kopeks)} · {time(a.last_succeeded_payment_at_utc)}</p>{a.due_within_3_days ? <strong>{a.category === 'commercial' ? t("Граница покрытия в ближайшие 3 дня", "Coverage boundary in the next 3 days") : t("Срок в ближайшие 3 дня", "Due in the next 3 days")}</strong> : null}
     <details><summary>{t("Состояние подписки и напоминания", "Subscription and reminders")}</summary><AccountFields account={a} />{a.reminder_evidence_truncated ? <p>{t("Данные о напоминаниях ограничены.", "Reminder records are limited.")}</p> : null}</details></td>
   </tr>)}</tbody></table>;
@@ -51,7 +55,8 @@ export function BillingAccounts({ rows, select }: { rows: BillingAccountRow[]; s
 export function BillingPayments({ rows, select }: { rows: BillingPaymentRow[]; select: (id: string) => void }) {
   const { t, time, money, label } = billingPresentation();
   return <table className={styles.rows} aria-label={t("Глобальные платежи", "Global payments")}><colgroup><col className={styles.subjectColumn} /><col className={styles.detailColumn} /></colgroup><thead><tr><th>{t("Платёж / аккаунт", "Payment / account")}</th><th>{t("Состояние и период", "Status and period")}</th></tr></thead><tbody>{rows.map(p => <tr className={styles.row} key={p.payment_id}>
-    <td>{p.billing_account_id ? <button type="button" onClick={() => select(p.billing_account_id!)}>{p.email ?? t("Аккаунт без email", "Account without email")}</button> : <strong>{t("Без привязки к аккаунту", "No linked account")}</strong>}<p>{label(p.category)} · {money(p.amount_kopeks, p.currency)}</p></td>
+    <td>{p.user_id ? <UserIdentityLink id={p.user_id}>{p.email ?? t("Аккаунт без email", "Account without email")}</UserIdentityLink> : p.email ? <span>{p.email}</span> : null}
+      {p.billing_account_id ? <button type="button" aria-label={p.email ?? t("Аккаунт без email", "Account without email")} onClick={() => select(p.billing_account_id!)}>{t("Сведения Billing", "Billing details")}</button> : <strong>{t("Без привязки к аккаунту", "No linked account")}</strong>}<p>{label(p.category)} · {money(p.amount_kopeks, p.currency)}</p></td>
     <td><dl className={styles.fields}>
       <div><dt>{t("Статус / статус провайдера", "Status / provider status")}</dt><dd>{label(p.status)} / {label(p.provider_status)}</dd></div>
       <div><dt>{t("Вид / количество до → после", "Kind / quantity before → after")}</dt><dd>{label(p.kind)} / {p.quantity_before} → {p.quantity_after}</dd></div>

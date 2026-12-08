@@ -1,21 +1,23 @@
+import { useId } from 'react';
 import type { AdminRuntimeConnectionsResponse } from '@wg-paid/api';
 import { defaultAdminLocale, localizedText } from '../../lib/adminLocale';
 import { formatSelectorAge, formatTimestamp, selectors } from './connectionsDomain';
 import styles from './Connections.module.css';
 
 export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConnectionsResponse }) {
+  const titleId = useId();
   const locale = defaultAdminLocale;
   const t = localizedText(locale);
   const unavailable = t('Нет данных', 'Unavailable');
   const stale = snapshot.selector_catalog_stale === true;
-  return <section lang={locale} aria-labelledby="selector-catalog-title">
-    <h3 id="selector-catalog-title">{t('Каталог селекторов', 'Selector catalog')}</h3>
+  return <section lang={locale} aria-labelledby={titleId}>
+    <h3 id={titleId}>{t('Каталог селекторов', 'Selector catalog')}</h3>
     {stale ? <p role="status" className={styles.staleWarning}>{t('Данные каталога селекторов устарели.', 'Selector catalog is stale.')}</p> : null}
     {snapshot.selector_catalog_generated_at || snapshot.selector_source_generation ? <p>
       {formatTimestamp(snapshot.selector_catalog_generated_at ?? null, locale)} · {t('Поколение', 'Generation')} {snapshot.selector_source_generation ?? unavailable}
     </p> : null}
     <div className={styles.catalogOverflow} tabIndex={0} role="region" aria-label={t('Таблица селекторов', 'Selector table')}>
-      <table aria-labelledby="selector-catalog-title" className={styles.catalogTable}>
+      <table aria-labelledby={titleId} className={styles.catalogTable}>
         <colgroup>
           <col className={styles.catalogSelector} />
           <col className={styles.catalogLocation} />

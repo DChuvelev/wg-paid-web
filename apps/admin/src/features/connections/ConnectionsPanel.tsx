@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { InvitedByFilter } from '../invitationSources/InvitedByFilter';
-import type { InvitationSourceFilter } from '../invitationSources/invitationSourceDomain';
+import type { InvitationSourceFilter, SourceNavigation } from '../invitationSources/invitationSourceDomain';
 import { AdminApiError, isUnauthorized, loadRuntimeConnections } from '../../lib/adminApi';
 import {
   type ConnectionSort,
@@ -24,6 +24,7 @@ const pollIntervalMs = 5000;
 
 interface ConnectionsPanelProps {
   active: boolean;
+  sourceNavigation?: SourceNavigation;
   onSessionExpired: () => void;
 }
 
@@ -50,7 +51,7 @@ const protocolOptions: Array<{ label: string; value: RuntimeProtocol }> = [
   { label: 'AWG', value: 'amneziawg' }
 ];
 
-export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelProps) {
+export function ConnectionsPanel({ active, onSessionExpired, sourceNavigation }: ConnectionsPanelProps) {
   const queryClient = useQueryClient();
   const [attribution, setAttribution] = useState<InvitationSourceFilter>({ origin: 'all' });
   const [view, setView] = useState<'table' | 'selectors'>('table');
@@ -58,6 +59,11 @@ export function ConnectionsPanel({ active, onSessionExpired }: ConnectionsPanelP
   const [statuses, setStatuses] = useState<Set<RuntimeStatus>>(() => new Set());
   const [selectedSelectors, setSelectedSelectors] = useState<Set<string>>(() => new Set());
   const [protocols, setProtocols] = useState<Set<RuntimeProtocol>>(() => new Set());
+  const appliedSource = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (sourceNavigation && appliedSource.current !== sourceNavigation.entry) setAttribution(sourceNavigation.filter);
+    appliedSource.current = sourceNavigation?.entry;
+  }, [sourceNavigation]);
   const [sort, setSort] = useState<ConnectionSort>({ direction: 'asc', key: 'user' });
   const query = useQuery({
     queryKey: runtimeConnectionsKey,

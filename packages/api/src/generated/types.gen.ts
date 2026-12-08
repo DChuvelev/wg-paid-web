@@ -138,6 +138,28 @@ export type AccountsResponse = {
 };
 
 /**
+ * ActorEvent
+ */
+export type ActorEvent = {
+    /**
+     * Actor Kind
+     */
+    actor_kind: string;
+    /**
+     * Event Type
+     */
+    event_type: string;
+    /**
+     * Object Type
+     */
+    object_type: string | null;
+    /**
+     * Occurred At
+     */
+    occurred_at: string;
+};
+
+/**
  * AdminBulkInviteCreateRequest
  */
 export type AdminBulkInviteCreateRequest = {
@@ -2338,6 +2360,72 @@ export type CancelSubscriptionResponse = {
 };
 
 /**
+ * CohortResponse
+ */
+export type CohortResponse = {
+    /**
+     * Active Now
+     */
+    active_now: number | null;
+    /**
+     * Active Now Unknown
+     */
+    active_now_unknown: number;
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    /**
+     * Commercial Accounts
+     */
+    commercial_accounts: number;
+    /**
+     * First Full Paid
+     */
+    first_full_paid: number;
+    /**
+     * First Full Payment Unknown
+     */
+    first_full_payment_unknown: number;
+    /**
+     * No Connection Evidence
+     */
+    no_connection_evidence: number;
+    /**
+     * Observed Connection
+     */
+    observed_connection: number;
+    /**
+     * Origin
+     */
+    origin: 'user' | 'campaign';
+    /**
+     * Registered
+     */
+    registered: number;
+    /**
+     * Retained Configuration Evidence
+     */
+    retained_configuration_evidence: number;
+    /**
+     * Runtime Generated At
+     */
+    runtime_generated_at: string | null;
+    /**
+     * Runtime Received At
+     */
+    runtime_received_at: string | null;
+    /**
+     * Runtime Stale
+     */
+    runtime_stale: boolean;
+    /**
+     * Source Id
+     */
+    source_id: string;
+};
+
+/**
  * CommercialView
  */
 export type CommercialView = {
@@ -4045,6 +4133,64 @@ export type TimelineEvent = {
      * Type
      */
     type: string;
+};
+
+/**
+ * UserWorkspace
+ */
+export type UserWorkspace = {
+    /**
+     * Account Surface
+     */
+    account_surface: 'pilot' | 'commercial' | 'review' | null;
+    /**
+     * Actor Events
+     */
+    actor_events: Array<ActorEvent>;
+    /**
+     * Actor Events Truncated
+     */
+    actor_events_truncated: boolean;
+    /**
+     * As Of Utc
+     */
+    as_of_utc: string;
+    billing: AccountDetailResponse | null;
+    direct_invitation_cohort: CohortResponse;
+    /**
+     * Events Offset
+     */
+    events_offset: number;
+    /**
+     * Mail Offset
+     */
+    mail_offset: number;
+    /**
+     * Payments
+     */
+    payments: Array<BillingPaymentRow>;
+    /**
+     * Payments Offset
+     */
+    payments_offset: number;
+    /**
+     * Payments Truncated
+     */
+    payments_truncated: boolean;
+    /**
+     * Personal Mail
+     */
+    personal_mail: Array<PersonalMailEvidence>;
+    /**
+     * Personal Mail Truncated
+     */
+    personal_mail_truncated: boolean;
+    /**
+     * Retired Configuration Ids
+     */
+    retired_configuration_ids: Array<string>;
+    runtime: AdminRuntimeConnectionsResponse;
+    user: AdminUserSummary;
 };
 
 /**
@@ -6117,6 +6263,46 @@ export type AdminSetProtocolLimitV2AdminGrantsGrantIdProtocolLimitsProtocolPutRe
 
 export type AdminSetProtocolLimitV2AdminGrantsGrantIdProtocolLimitsProtocolPutResponse = AdminSetProtocolLimitV2AdminGrantsGrantIdProtocolLimitsProtocolPutResponses[keyof AdminSetProtocolLimitV2AdminGrantsGrantIdProtocolLimitsProtocolPutResponses];
 
+export type InvitationCohortV2AdminInvitationCohortGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path?: never;
+    query: {
+        /**
+         * Origin
+         */
+        origin: 'user' | 'campaign';
+        /**
+         * Source Id
+         */
+        source_id: string;
+    };
+    url: '/v2/admin/invitation-cohort';
+};
+
+export type InvitationCohortV2AdminInvitationCohortGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type InvitationCohortV2AdminInvitationCohortGetError = InvitationCohortV2AdminInvitationCohortGetErrors[keyof InvitationCohortV2AdminInvitationCohortGetErrors];
+
+export type InvitationCohortV2AdminInvitationCohortGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: CohortResponse;
+};
+
+export type InvitationCohortV2AdminInvitationCohortGetResponse = InvitationCohortV2AdminInvitationCohortGetResponses[keyof InvitationCohortV2AdminInvitationCohortGetResponses];
+
 export type AdminInvitationSourcesV2AdminInvitationSourcesGetData = {
     body?: never;
     headers?: {
@@ -6871,6 +7057,59 @@ export type AdminDeleteUserV2AdminUsersUserIdDeleteResponses = {
 };
 
 export type AdminDeleteUserV2AdminUsersUserIdDeleteResponse = AdminDeleteUserV2AdminUsersUserIdDeleteResponses[keyof AdminDeleteUserV2AdminUsersUserIdDeleteResponses];
+
+export type UserWorkspaceV2AdminUsersUserIdGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Admin-Token
+         */
+        'x-admin-token'?: string | null;
+    };
+    path: {
+        /**
+         * User Id
+         */
+        user_id: string;
+    };
+    query?: {
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Payments Offset
+         */
+        payments_offset?: number;
+        /**
+         * Mail Offset
+         */
+        mail_offset?: number;
+        /**
+         * Events Offset
+         */
+        events_offset?: number;
+    };
+    url: '/v2/admin/users/{user_id}';
+};
+
+export type UserWorkspaceV2AdminUsersUserIdGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type UserWorkspaceV2AdminUsersUserIdGetError = UserWorkspaceV2AdminUsersUserIdGetErrors[keyof UserWorkspaceV2AdminUsersUserIdGetErrors];
+
+export type UserWorkspaceV2AdminUsersUserIdGetResponses = {
+    /**
+     * Successful Response
+     */
+    200: UserWorkspace;
+};
+
+export type UserWorkspaceV2AdminUsersUserIdGetResponse = UserWorkspaceV2AdminUsersUserIdGetResponses[keyof UserWorkspaceV2AdminUsersUserIdGetResponses];
 
 export type AdminUpdateUserMetadataV2AdminUsersUserIdPatchData = {
     body: AdminUserMetadataUpdateRequest;

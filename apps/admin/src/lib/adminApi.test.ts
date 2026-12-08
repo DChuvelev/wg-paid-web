@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 
 const sdk = vi.hoisted(() => ({
+  userWorkspace: vi.fn(), invitationCohort: vi.fn(),
   monitoringSummary: vi.fn(), monitoringEvents: vi.fn(), monitoringCapacity: vi.fn(),
   invitationSources: vi.fn(), createBulkInvite: vi.fn(), createInvite: vi.fn(), deleteUser: vi.fn(), listBulkInvites: vi.fn(), listInvites: vi.fn(), listPlans: vi.fn(), listUsers: vi.fn(),
   login: vi.fn(), logout: vi.fn(), reissueInvite: vi.fn(), resendInvite: vi.fn(), revokeInvite: vi.fn(), session: vi.fn(), setLimit: vi.fn(),
@@ -8,6 +9,8 @@ const sdk = vi.hoisted(() => ({
 }));
 
 vi.mock('@wg-paid/api', () => ({
+  userWorkspaceV2AdminUsersUserIdGet: sdk.userWorkspace,
+  invitationCohortV2AdminInvitationCohortGet: sdk.invitationCohort,
   adminMonitoringSummaryV2AdminMonitoringSummaryGet: sdk.monitoringSummary,
   adminMonitoringEventsV2AdminMonitoringEventsGet: sdk.monitoringEvents,
   adminMonitoringCapacityV2AdminMonitoringCapacityGet: sdk.monitoringCapacity,
@@ -37,6 +40,7 @@ vi.mock('@wg-paid/api', () => ({
 }));
 
 import {
+  loadUserWorkspace, loadInvitationCohort,
   loadMonitoringSummary, loadMonitoringEvents, loadMonitoringCapacity,
   adminProfileConfigUrl,
   AdminApiError,
@@ -263,5 +267,21 @@ describe('P34 attribution API adapters', () => {
   test('preserves lookup error status for the existing session-expired flow', async () => {
     sdk.invitationSources.mockResolvedValue({ error: { detail: 'Session expired' }, response: new Response(null, { status: 401 }) });
     await expect(loadInvitationSources({ origin: 'user', limit: 20 })).rejects.toMatchObject({ status: 401, message: 'Session expired' });
+  });
+});
+
+test('workspace and cohort use exact parameters, session cookies, no-store and cancellation', async () => {
+  const id = '10000000-0000-4000-8000-000000000001';
+  const signal = new AbortController().signal;
+  sdk.userWorkspace.mockResolvedValue({ response: { ok: true }, data: {} });
+  sdk.invitationCohort.mockResolvedValue({ response: { ok: true }, data: {} });
+  await loadUserWorkspace(id, { limit: 50, payments_offset: 7, mail_offset: 2, events_offset: 3 }, signal);
+  await loadInvitationCohort({ origin: 'campaign', source_id: id }, signal);
+  expect(sdk.userWorkspace).toHaveBeenCalledWith({
+    path: { user_id: id }, query: { limit: 50, payments_offset: 7, mail_offset: 2, events_offset: 3 },
+    signal, credentials: 'same-origin', cache: 'no-store'
+  });
+  expect(sdk.invitationCohort).toHaveBeenCalledWith({
+    query: { origin: 'campaign', source_id: id }, signal, credentials: 'same-origin', cache: 'no-store'
   });
 });

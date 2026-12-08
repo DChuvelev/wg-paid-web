@@ -44,3 +44,8 @@ export function invitedBy(user: Pick<Attribution, 'invited_by_origin' | 'invited
       return '—';
   }
 }
+
+export interface SourceNavigation {
+  entry: string;
+  filter: InvitationSourceFilter;
+}

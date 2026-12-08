@@ -1,0 +1,24 @@
+:global(dialog):has(> div > .workspace) {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(100%, 56rem);
+  height: 100dvh;
+  max-height: 100dvh;
+  max-width: 100%;
+  border-radius: .75rem 0 0 .75rem;
+  overflow: hidden;
+}
+:global(dialog):has(> div > .workspace) > div { height: 100%; overflow: auto; overscroll-behavior: contain; }
+.workspace { display: grid; gap: .85rem; overflow-wrap: anywhere; }
+.workspace h3, .workspace h4 { margin-block: .5rem; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: .55rem; }
+.fields > div { padding: .5rem; background: #f3f6fb; border-radius: .4rem; }
+.fields dt { color: #445676; }
+.fields dd { margin: .25rem 0 0; font-weight: 600; }
+.group { padding: .7rem; border: 1px solid #d5deeb; border-radius: .55rem; }
+.group + .group { margin-top: .5rem; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; margin-block: .65rem; }
+@media (max-width: 44rem) {
+  :global(dialog):has(> div > .workspace) { width: 100%; border-radius: 0; }
+}

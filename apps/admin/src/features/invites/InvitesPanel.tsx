@@ -1,3 +1,7 @@
+import { UserIdentityLink } from '../userWorkspace/UserIdentityLink';
+import { InvitationCohortDialog } from '../invitationSources/InvitationCohortDialog';
+import type { CohortSource } from '../invitationSources/useInvitationCohort';
+import { isUserUuid } from '../userWorkspace/userUuid';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AdminInviteRequest, AdminInviteSummary, AdminPlanSummary } from '@wg-paid/api';
@@ -40,6 +44,7 @@ interface InviteRowProps {
   planName: (id: string | null) => string;
   shareToken?: string;
   copyFeedback?: CopyFeedback;
+  onCohort: (source: CohortSource) => void;
   onChangeLimit?: (invite: AdminInviteSummary) => void;
   onChangeRecipient?: (invite: AdminInviteSummary) => void;
   onCopy?: (inviteId: string, token: string) => void;
@@ -120,6 +125,7 @@ function InviteRow({
   planName,
   shareToken,
   copyFeedback,
+  onCohort,
   onChangeLimit,
   onChangeRecipient,
   onCopy,
@@ -138,7 +144,13 @@ function InviteRow({
       </div>
       <div className={inviteStyles.inviteCell} data-invite-cell="Source">
         <span className={`${inviteStyles.originBadge} ${campaignChild ? inviteStyles.campaignOrigin : ''}`}>{campaignChild ? 'Campaign' : invite.origin}</span>
-        <span className={inviteStyles.secondaryValue}>{campaignChild ? invite.bulk_campaign_label || 'Unknown campaign' : <><span>Created by</span> <span>{createdBy(invite)}</span></>}</span>
+        <span className={inviteStyles.secondaryValue}>{campaignChild ? invite.bulk_campaign_label || 'Unknown campaign' : <><span>Created by</span> <UserIdentityLink id={invite.created_by_user_id}>{createdBy(invite)}</UserIdentityLink></>}</span>
+        {invite.origin === 'user' && isUserUuid(invite.created_by_user_id) ? <button className={styles.secondaryButton} type="button" onClick={() =>
+          onCohort({ origin: 'user', source_id: invite.created_by_user_id!, label: createdBy(invite), secondary_label: null })
+        }>Статистика приглашений</button> : null}
+        {campaignChild && isUserUuid(invite.bulk_campaign_id) ? <button className={styles.secondaryButton} type="button" onClick={() =>
+          onCohort({ origin: 'campaign', source_id: invite.bulk_campaign_id!, label: invite.bulk_campaign_label || 'Кампания', secondary_label: null })
+        }>Статистика кампании</button> : null}
       </div>
       <div className={inviteStyles.inviteCell} data-invite-cell="Recipient">
         <strong title={visibleEmail}>{visibleEmail}</strong>
@@ -198,6 +210,8 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
   const [email, setEmail] = useState('');
   const [recipientReferralsEnabled, setRecipientReferralsEnabled] = useState(true);
   const [recipientReferralLimit, setRecipientReferralLimit] = useState('3');
+  const [cohort, setCohort] = useState<CohortSource | null>(null);
+  useEffect(() => { if (!active) setCohort(null); }, [active]);
   const [origins, setOrigins] = useState<Array<InviteOrigin>>(defaultOrigins);
   const [ephemeralTokens, setEphemeralTokens] = useState<Map<string, EphemeralInviteToken>>(() => new Map());
   const [copyFeedback, setCopyFeedback] = useState<Map<string, CopyFeedback>>(() => new Map());
@@ -531,7 +545,7 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
           {status || (!origins.length ? 'No invite origins selected.' : invitesQuery.isPending ? 'Loading invites…' : invitesQuery.isError ? 'Unable to load invites.' : visibleInvites.length ? `${activeInvites.length} active invite(s).` : 'No invites.')}
         </p>
 
-        <BulkInviteCampaigns active={active} onSessionExpired={onSessionExpired} plans={plansQuery.data} />
+        <BulkInviteCampaigns onCohort={setCohort} active={active} onSessionExpired={onSessionExpired} plans={plansQuery.data} />
       </div>
 
       <div className={`${styles.dataSection} ${inviteStyles.inviteRecords}`}>
@@ -548,6 +562,7 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
                 return (
                 <InviteRow
                   invite={item}
+                  onCohort={setCohort}
                   key={item.invite_id}
                   mutationPending={mutationPending}
                   planName={planName}
@@ -568,12 +583,14 @@ export function InvitesPanel({ active, onSessionExpired }: InvitesPanelProps) {
               <summary>Archive ({archivedInvites.length})</summary>
               <div className={styles.inviteList} aria-label="Archived invites">
                 <InviteGridHeader />
-                {archivedInvites.map((item) => <InviteRow invite={item} key={item.invite_id} mutationPending={false} planName={planName} />)}
+                {archivedInvites.map((item) => <InviteRow onCohort={setCohort} invite={item} key={item.invite_id} mutationPending={false} planName={planName} />)}
               </div>
             </details>
           </div>
         </div>
       </div>
+
+      {active && cohort ? <InvitationCohortDialog source={cohort} close={() => setCohort(null)} onSessionExpired={onSessionExpired} /> : null}
 
       {recipientTarget ? (
         <ModalDialog closeDisabled={recipientMutation.isPending} title="Change invite recipient" onClose={() => !recipientMutation.isPending && setRecipientTarget(null)}>

@@ -16,7 +16,15 @@ test('pins authoritative source and exact deterministic GET-only Billing closure
   expect(d.components.schemas.AccountDetailResponse.properties).not.toHaveProperty('payments');
   expect(d.components.schemas.TimelineEvent.properties).toHaveProperty('at_utc');
   expect(d.components.schemas.TimelineEvent.properties).not.toHaveProperty('occurred_at_utc');
-  for (const [p,v] of Object.entries(source.paths)) expect(current.paths[p]).toEqual(v);
+  for (const [path, historical] of Object.entries(source.paths)) {
+    if (path === '/v2/admin/users/{user_id}') {
+      const { get, ...originalOperations } = current.paths[path];
+      expect(originalOperations).toEqual(historical);
+      expect(get.operationId).toBe('user_workspace_v2_admin_users__user_id__get');
+    } else {
+      expect(current.paths[path]).toEqual(historical);
+    }
+  }
   for (const [name, historical] of Object.entries(source.components.schemas)) {
     const schema = current.components.schemas[name];
     const { properties, ...rest } = historical;

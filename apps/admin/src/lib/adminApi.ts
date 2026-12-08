@@ -12,6 +12,10 @@ import {
 import { client } from '@wg-paid/api/client';
 import {
   type BroadcastCompose,
+  invitationCohortV2AdminInvitationCohortGet,
+  userWorkspaceV2AdminUsersUserIdGet,
+  type InvitationCohortV2AdminInvitationCohortGetData,
+  type UserWorkspaceV2AdminUsersUserIdGetData,
   adminMonitoringSummaryV2AdminMonitoringSummaryGet,
   adminMonitoringEventsV2AdminMonitoringEventsGet,
   adminMonitoringCapacityV2AdminMonitoringCapacityGet,
@@ -288,6 +292,20 @@ export async function revokeBulkInviteCampaign(campaignId: string): Promise<Admi
     ...mutationOptions(),
     path: { campaign_id: campaignId }
   }), 'Unable to revoke bulk invite campaign.');
+}
+
+export async function loadUserWorkspace(
+  userId: string, query: UserWorkspaceV2AdminUsersUserIdGetData['query'], signal?: AbortSignal
+) {
+  return requireData(await userWorkspaceV2AdminUsersUserIdGet({
+    ...requestOptions(signal), cache: 'no-store', path: { user_id: userId }, query
+  }));
+}
+
+export async function loadInvitationCohort(query: InvitationCohortV2AdminInvitationCohortGetData['query'], signal?: AbortSignal) {
+  return requireData(await invitationCohortV2AdminInvitationCohortGet({
+    ...requestOptions(signal), cache: 'no-store', query
+  }));
 }
 
 export async function loadRuntimeConnections(signal?: AbortSignal): Promise<AdminRuntimeConnectionsResponse> {

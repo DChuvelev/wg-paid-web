@@ -1,3 +1,4 @@
+import { campaign as syntheticCampaign, commercialWorkspace, userA, userB, userInvite, workspace } from './features/userWorkspace/workspaceFixtures';
 import '@testing-library/jest-dom/vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { HashRouter } from 'react-router';
@@ -6,7 +7,7 @@ import type { AdminBulkInviteSummary, AdminInviteSummary, AdminProtocolLimitUpda
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { App } from './App';
 import {
-  loadBroadcasts,
+  loadBroadcasts, loadUserWorkspace, loadInvitationCohort,
   loadMonitoringSummary, loadMonitoringEvents, loadMonitoringCapacity,
   AdminApiError, createReviewAccess, resetReviewAccess, checkAdminSession, createBulkInviteCampaign, createInvite, deleteUser, loadBulkInviteCampaigns, loadInvites, loadPlans, loadRuntimeConnections, loadUsers, loadInvitationSources,
   loginAdmin, logoutAdmin, reissueInviteShareLink, resendAdminInvite, revokeInvite, setWireGuardLimit, updateAdminNote,
@@ -21,6 +22,7 @@ vi.mock('./lib/adminApi', async (importOriginal) => {
     loadBillingAccounts: vi.fn().mockResolvedValue({ as_of_utc: '2026-11-01T00:00:00Z', rows: [], total: 0, has_more: false }),
     loadBillingPayments: vi.fn().mockResolvedValue({ as_of_utc: '2026-11-01T00:00:00Z', rows: [], total: 0, has_more: false }),
     loadBillingAccount: vi.fn(),
+    loadUserWorkspace: vi.fn(), loadInvitationCohort: vi.fn(),
     loadBroadcasts: vi.fn().mockResolvedValue([]),
     loadMonitoringSummary: vi.fn(), loadMonitoringEvents: vi.fn(), loadMonitoringCapacity: vi.fn(),
     createReviewAccess: vi.fn(), resetReviewAccess: vi.fn(), checkAdminSession: vi.fn(), createBulkInviteCampaign: vi.fn(), createInvite: vi.fn(), deleteUser: vi.fn(), loadBulkInviteCampaigns: vi.fn(), loadInvites: vi.fn(),
@@ -1698,4 +1700,163 @@ test('shows Pilot personal mail counts in expanded Users evidence', async () => 
   expect(screen.getByRole('heading', { name: 'Personal mail' })).toBeVisible();
   expect(screen.getByText('Pilot monthly · Accepted by SMTP: 2')).toBeVisible();
   expect(screen.getByText('Pilot monthly · Outcome unknown: 1')).toBeVisible();
+});
+
+describe('user workspace and invitation cohorts', () => {
+  beforeEach(() => {
+    vi.mocked(loadUserWorkspace).mockReset();
+    vi.mocked(loadInvitationCohort).mockReset();
+    vi.mocked(loadUserWorkspace).mockImplementation(async id => workspace(id));
+    vi.mocked(loadInvitationCohort).mockImplementation(async source => ({
+      ...workspace().direct_invitation_cohort, origin: source.origin, source_id: source.source_id
+    }));
+    vi.mocked(loadUsers).mockResolvedValue([workspace().user]);
+  });
+
+  test('keeps Users search and viewport in place and returns focus on close and Forward', async () => {
+    await renderDashboard(workspace().user);
+    const search = screen.getByRole('textbox', { name: /Email or display name/i });
+    fireEvent.change(search, { target: { value: 'maria' } });
+    const opener = await screen.findByRole('link', { name: 'maria@example.test' });
+    const list = screen.getByLabelText('Users list');
+    list.scrollTop = 90;
+    fireEvent.click(opener);
+    const dialog = within(await screen.findByRole('dialog', { name: 'Карточка пользователя' }));
+    await dialog.findByRole('heading', { name: 'Мария Тестовая' });
+    expect(window.location.hash).toBe(`#/users?user=${userA}`);
+    expect(list.scrollTop).toBe(90);
+    fireEvent.click(dialog.getByRole('button', { name: 'Закрыть карточку' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/users'));
+    expect(opener).toHaveFocus();
+    expect(search).toHaveValue('maria');
+    act(() => window.history.forward());
+    await screen.findByRole('dialog', { name: 'Карточка пользователя' });
+  });
+
+  test('opens a direct UUID and cancels superseded history when following a referrer', async () => {
+    window.history.replaceState(null, '', `/#/users?user=${userA}`);
+    let late: (value: ReturnType<typeof workspace>) => void = () => undefined;
+    vi.mocked(loadUserWorkspace).mockImplementation((id, query) => query?.mail_offset
+      ? new Promise(resolve => { late = resolve; })
+      : Promise.resolve(workspace(id)));
+    renderAdmin();
+    const dialog = within(await screen.findByRole('dialog', { name: 'Карточка пользователя' }));
+    await dialog.findByRole('heading', { name: 'Мария Тестовая' });
+    fireEvent.click(dialog.getByText('Персональная почта'));
+    fireEvent.click(within(dialog.getByRole('navigation', { name: 'Страницы: Персональная почта' })).getByRole('button', { name: 'Следующая' }));
+    await waitFor(() => expect(loadUserWorkspace).toHaveBeenCalledWith(userA, { limit: 50, mail_offset: 1 }, expect.any(AbortSignal)));
+    const signal = vi.mocked(loadUserWorkspace).mock.calls.at(-1)?.[2];
+    fireEvent.click(dialog.getByRole('link', { name: /Алексей Тестовый/ }));
+    await dialog.findByRole('heading', { name: 'Алексей Тестовый' });
+    expect(signal?.aborted).toBe(true);
+    await act(async () => late(workspace()));
+    expect(dialog.queryByRole('heading', { name: 'Мария Тестовая' })).toBeNull();
+    act(() => window.history.back());
+    await dialog.findByRole('heading', { name: 'Мария Тестовая' });
+  });
+
+  test.each([401, 403, 404, 422])('hides private workspace data after HTTP %s', async status => {
+    window.history.replaceState(null, '', `/#/users?user=${userA}`);
+    vi.mocked(loadUserWorkspace).mockResolvedValueOnce(workspace()).mockRejectedValueOnce(new AdminApiError(status));
+    renderAdmin();
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByRole('heading', { name: 'Мария Тестовая' });
+    fireEvent.click(dialog.getByRole('button', { name: 'Обновить карточку' }));
+    if (status === 401) await screen.findByLabelText('Admin secret');
+    else await dialog.findByRole('alert');
+    if (status !== 422) expect(dialog.queryByRole('heading', { name: 'Мария Тестовая' })).toBeNull();
+  });
+
+  test('opens the same user from the Connections table and selector board', async () => {
+    window.history.replaceState(null, '', '/#/connections');
+    vi.mocked(loadRuntimeConnections).mockResolvedValue(workspace().runtime);
+    renderAdmin();
+    const connections = within(await screen.findByRole('region', { name: 'Connections' }));
+    const fromTable = await connections.findByRole('link', { name: 'Мария Тестовая' });
+    fireEvent.click(fromTable);
+    await within(await screen.findByRole('dialog')).findByRole('heading', { name: 'Мария Тестовая' });
+    act(() => window.history.back());
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(connections.getByRole('button', { name: 'Selectors' }));
+    fireEvent.click(connections.getAllByRole('link', { name: 'Мария Тестовая' })[0]!);
+    await within(await screen.findByRole('dialog')).findByRole('heading', { name: 'Мария Тестовая' });
+    expect(loadUserWorkspace).toHaveBeenLastCalledWith(userA, { limit: 50 }, expect.any(AbortSignal));
+  });
+
+  test('paginates actor events independently and clears the workspace when a history request loses access', async () => {
+    window.history.replaceState(null, '', `/#/users?user=${userA}`);
+    vi.mocked(loadUserWorkspace).mockImplementation(async (id, query) => {
+      if (query?.mail_offset) throw new AdminApiError(403);
+      if (query?.events_offset) return { ...workspace(id), events_offset: 1, actor_events: [], actor_events_truncated: false };
+      return workspace(id);
+    });
+    const { queryClient } = renderAdmin();
+    const dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByRole('heading', { name: 'Мария Тестовая' });
+    fireEvent.click(dialog.getByText('Действия пользователя'));
+    fireEvent.click(within(dialog.getByRole('navigation', { name: 'Страницы: Действия пользователя' })).getByRole('button', { name: 'Следующая' }));
+    await dialog.findByText('На этой странице записей нет.');
+    expect(loadUserWorkspace).toHaveBeenLastCalledWith(userA, { limit: 50, events_offset: 1 }, expect.any(AbortSignal));
+    fireEvent.click(dialog.getByText('Персональная почта'));
+    expect(dialog.getByText(/Принято SMTP/)).toBeInTheDocument();
+    fireEvent.click(within(dialog.getByRole('navigation', { name: 'Страницы: Персональная почта' })).getByRole('button', { name: 'Следующая' }));
+    await waitFor(() => expect(dialog.queryByRole('heading', { name: 'Мария Тестовая' })).toBeNull());
+    expect(dialog.getByRole('alert')).toHaveTextContent('Доступ запрещён.');
+    expect(queryClient.getQueriesData({ queryKey: ['admin', 'user-workspace', userA] }).every(([, data]) => data === undefined)).toBe(true);
+  });
+
+  test('renders Commercial coverage and leaves Review outside the commercial projection', async () => {
+    window.history.replaceState(null, '', `/#/users?user=${userA}`);
+    const commercial = commercialWorkspace();
+    vi.mocked(loadUserWorkspace).mockResolvedValueOnce(commercial).mockResolvedValueOnce({
+      ...commercial, account_surface: 'review', billing: { ...commercial.billing!,
+        account: { ...commercial.billing!.account, category: 'review' } }
+    });
+    renderAdmin();
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText('Гарантированное покрытие до')).toBeInTheDocument();
+    expect(dialog.getByText('Месяцы начислены / использованы / доступны').nextElementSibling).toHaveTextContent('3 / 3 / 0');
+    expect(dialog.getByText(/Блокировка сверки/).nextElementSibling).toHaveTextContent('Да / Нет');
+    fireEvent.click(dialog.getByRole('button', { name: 'Обновить карточку' }));
+    await dialog.findByText('review', { exact: true });
+    expect(dialog.queryByText('Гарантированное покрытие до')).toBeNull();
+    expect(dialog.queryByText(/Месяцы начислены/)).toBeNull();
+  });
+
+  test('loads statistics only on demand and applies the exact campaign to existing Connections controls', async () => {
+    const snapshot = workspace().runtime;
+    snapshot.rows.push({ ...snapshot.rows[0]!, profile_id: userB, email: 'campaign@example.test',
+      display_name: null, user_id: userB, invited_by_origin: 'campaign', invited_by_user_id: null,
+      invited_by_campaign_id: syntheticCampaign.campaign_id });
+    vi.mocked(loadRuntimeConnections).mockResolvedValue(snapshot);
+    vi.mocked(loadInvites).mockResolvedValue([userInvite]);
+    vi.mocked(loadBulkInviteCampaigns).mockResolvedValue([syntheticCampaign]);
+    window.history.replaceState(null, '', '/#/connections');
+    renderAdmin();
+    const connections = await screen.findByRole('region', { name: 'Connections' });
+    await within(connections).findByRole('link', { name: 'campaign@example.test' });
+    fireEvent.change(within(connections).getByRole('searchbox'), { target: { value: 'campaign@' } });
+    fireEvent.click(screen.getByRole('link', { name: 'Invites' }));
+    const invites = within(await screen.findByRole('region', { name: 'Invites' }));
+    await invites.findByText('recipient@example.test');
+    expect(invites.queryByRole('link', { name: 'recipient@example.test' })).toBeNull();
+    expect(invites.getByRole('link', { name: 'Мария Тестовая' })).toHaveAttribute('href', expect.stringContaining(userA));
+    expect(loadInvitationCohort).not.toHaveBeenCalled();
+    fireEvent.click(invites.getByRole('button', { name: 'Статистика приглашений' }));
+    let dialog = within(await screen.findByRole('dialog'));
+    await dialog.findByText('Зарегистрировано');
+    expect(loadInvitationCohort).toHaveBeenCalledWith({ origin: 'user', source_id: userA }, expect.any(AbortSignal));
+    fireEvent.click(dialog.getByRole('button', { name: 'Закрыть' }));
+    fireEvent.click(await invites.findByText(/Existing campaigns/));
+    fireEvent.click(invites.getByRole('button', { name: 'Статистика кампании' }));
+    dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(await dialog.findByRole('link', { name: 'Открыть Connections' }));
+    await waitFor(() => expect(window.location.hash).toBe('#/connections'));
+    expect(loadInvitationCohort).toHaveBeenLastCalledWith({
+      origin: 'campaign', source_id: syntheticCampaign.campaign_id
+    }, expect.any(AbortSignal));
+    expect(within(connections).getByRole('searchbox')).toHaveValue('campaign@');
+    expect(within(connections).getByRole('combobox', { name: 'Invited by' })).toHaveValue('campaign');
+    expect(within(connections).getByRole('link', { name: 'campaign@example.test' })).toBeInTheDocument();
+  });
 });

@@ -1,3 +1,4 @@
+import { UserIdentityLink } from '../userWorkspace/UserIdentityLink';
 import { Fragment } from 'react';
 import { invitedBy } from '../invitationSources/invitationSourceDomain';
 import { StatusBadge } from '../../components/StatusBadge';
@@ -75,8 +76,8 @@ export function ConnectionsTable({ groups, onSort, sort }: ConnectionsTableProps
                         {showUser ? (
                           <td className={styles.groupCell} rowSpan={userRowCount}>
                             <span className={styles.stackedIdentity}>
-                              {user.displayName ? <strong>{user.displayName}</strong> : null}
-                              <span>{user.email}</span>
+                              {user.displayName ? <strong><UserIdentityLink id={user.userId}>{user.displayName}</UserIdentityLink></strong> : null}
+                              <span><UserIdentityLink id={user.userId}>{user.email}</UserIdentityLink></span>
                             </span>
                           </td>
                         ) : null}

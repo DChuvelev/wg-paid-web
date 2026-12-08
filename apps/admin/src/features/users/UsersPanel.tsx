@@ -1,4 +1,4 @@
-import { type UIEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type UIEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { AdminUserMetadataUpdateResponse, AdminUserSummary, ConfigurationSummary, GrantProtocolLimitSummary, GrantSummary } from '@wg-paid/api';
 import { ModalDialog } from '../../components/ModalDialog';
@@ -13,7 +13,7 @@ import {
 } from '../../lib/adminApi';
 import { RetirementDialog, type RetirementSelection } from './RetirementDialog';
 import { InvitedByFilter } from '../invitationSources/InvitedByFilter';
-import { attributionParams, type InvitationSourceFilter } from '../invitationSources/invitationSourceDomain';
+import { attributionParams, type InvitationSourceFilter, type SourceNavigation } from '../invitationSources/invitationSourceDomain';
 import { UserCard } from './UserCard';
 import { representativeProfileId, wireGuardLimit } from './userDomain';
 import styles from '../../app/Admin.module.css';
@@ -33,6 +33,7 @@ function mergeUserPages(pages: Array<Array<AdminUserSummary>> | undefined) {
 }
 
 interface UsersPanelProps {
+  sourceNavigation?: SourceNavigation;
   onSessionExpired: () => void;
 }
 
@@ -53,7 +54,7 @@ interface DeletionOperation {
   userId: string;
 }
 
-export function UsersPanel({ onSessionExpired }: UsersPanelProps) {
+export function UsersPanel({ onSessionExpired, sourceNavigation }: UsersPanelProps) {
   const queryClient = useQueryClient();
   const [attribution, setAttribution] = useState<InvitationSourceFilter>({ origin: 'all' });
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -74,7 +75,7 @@ export function UsersPanel({ onSessionExpired }: UsersPanelProps) {
   const sourceId = 'selection' in attribution ? attribution.selection?.source_id ?? null : null;
   const usersKey = ['admin', 'users', searchQuery, sortBy, sortDir, attribution.origin, sourceId] as const;
 
-  const changeAttribution = (next: InvitationSourceFilter) => {
+  const changeAttribution = useCallback((next: InvitationSourceFilter) => {
     const nextId = 'selection' in next ? next.selection?.source_id ?? null : null;
     if (next.origin !== attribution.origin || nextId !== sourceId) {
       // A returned filter must begin at offset 0, including a previously cached multi-page filter.
@@ -87,7 +88,13 @@ export function UsersPanel({ onSessionExpired }: UsersPanelProps) {
       setStatus('');
     }
     setAttribution(next);
-  };
+  }, [attribution.origin, sourceId, queryClient, searchQuery, sortBy, sortDir]);
+
+  const appliedSource = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    if (sourceNavigation && appliedSource.current !== sourceNavigation.entry) changeAttribution(sourceNavigation.filter);
+    appliedSource.current = sourceNavigation?.entry;
+  }, [changeAttribution, sourceNavigation]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

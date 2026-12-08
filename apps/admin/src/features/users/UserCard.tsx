@@ -1,3 +1,4 @@
+import { UserIdentityLink } from '../userWorkspace/UserIdentityLink';
 import { PersonalMailCounts } from '../../components/PersonalMailCounts';
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
@@ -254,8 +255,8 @@ export function UserCard({ deletingActive, limitPending, showMailEvidence = true
       <details className={styles.userDisclosure}>
         <summary className={styles.userSummaryRow}>
           <span className={styles.userPrimary}>
-            <strong className={styles.userEmail}>{user.email}</strong>
-            <span className={styles.userName}>{user.display_name || '—'}</span>
+            <strong className={styles.userEmail}><UserIdentityLink id={user.user_id}>{user.email}</UserIdentityLink></strong>
+            <span className={styles.userName}>{user.display_name ? <UserIdentityLink id={user.user_id}>{user.display_name}</UserIdentityLink> : '—'}</span>
           </span>
           <span className={styles.userQuota}>{deleting ? 'Deleting · ' : ''}Configurations {configurationCount} / {configurationLimit}</span>
           <span className={styles.userListCell}>{formatDate(user.created_at)}</span>
@@ -319,7 +320,7 @@ export function UserCard({ deletingActive, limitPending, showMailEvidence = true
               <div><dt>User since</dt><dd>{formatDate(user.created_at)}</dd></div>
               <div><dt>Invite issued</dt><dd>{formatDate(user.invite_issued_at)}</dd></div>
               <div><dt>Joined</dt><dd>{formatDate(user.invite_redeemed_at)}</dd></div>
-              <div><dt>Invited by</dt><dd>{invitedBy(user)}</dd></div>
+              <div><dt>Invited by</dt><dd><UserIdentityLink id={user.invited_by_origin === 'user' ? user.invited_by_user_id : null}>{invitedBy(user)}</UserIdentityLink></dd></div>
               <div><dt>Email verified</dt><dd>{formatDate(user.email_verified_at)}</dd></div>
               <div><dt>Deletion requested</dt><dd>{formatDate(user.deletion_requested_at)}</dd></div>
             </dl>

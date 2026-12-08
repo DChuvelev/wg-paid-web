@@ -1,3 +1,5 @@
+import type { CohortSource } from '../invitationSources/useInvitationCohort';
+import { isUserUuid } from '../userWorkspace/userUuid';
 import { type FormEvent, useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { AdminBulkInviteCreateRequest, AdminBulkInviteCreateResponse, AdminBulkInviteSummary, AdminPlanSummary } from '@wg-paid/api';
@@ -17,6 +19,7 @@ const campaignsKey = ['admin', 'bulk-invites'] as const;
 
 interface BulkInviteCampaignsProps {
   active: boolean;
+  onCohort: (source: CohortSource) => void;
   onSessionExpired: () => void;
   plans: Array<AdminPlanSummary> | undefined;
 }
@@ -25,7 +28,7 @@ function formatDate(value: string) {
   return new Date(value).toLocaleString();
 }
 
-export function BulkInviteCampaigns({ active, onSessionExpired, plans }: BulkInviteCampaignsProps) {
+export function BulkInviteCampaigns({ active, onSessionExpired, plans, onCohort }: BulkInviteCampaignsProps) {
   const queryClient = useQueryClient();
   const [label, setLabel] = useState('');
   const [maxRegistrations, setMaxRegistrations] = useState(1);
@@ -199,11 +202,16 @@ export function BulkInviteCampaigns({ active, onSessionExpired, plans }: BulkInv
                 </div>
               </dl>
               <StatusBadge status={campaign.state} />
-              {campaign.state === 'active' ? (
-                <button className={adminStyles.dangerTextButton} disabled={revokeMutation.isPending} type="button" onClick={() => setRevokeTarget(campaign)}>
-                  Revoke
-                </button>
-              ) : null}
+              <div className={styles.campaignActions}>
+                {isUserUuid(campaign.campaign_id) ? <button className={adminStyles.secondaryButton} type="button" onClick={() => onCohort({
+                  origin: 'campaign', source_id: campaign.campaign_id, label: campaign.label, secondary_label: null
+                })}>Статистика кампании</button> : null}
+                {campaign.state === 'active' ? (
+                  <button className={adminStyles.dangerTextButton} disabled={revokeMutation.isPending} type="button" onClick={() => setRevokeTarget(campaign)}>
+                    Revoke
+                  </button>
+                ) : null}
+              </div>
             </article>
           ))}
           {campaignsQuery.data?.length === 0 ? <p className={adminStyles.emptyState}>No bulk invite campaigns.</p> : null}
