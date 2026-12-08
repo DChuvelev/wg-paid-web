@@ -33,7 +33,7 @@ function CommercialContent(props: CommercialProps) {
         <section><h2>{t('profile')}</h2><DisplayNameForm account={account} onError={props.onError} /></section>
         <BillingSection account={account} configurations={props.configurations} onUnauthorized={props.onError} onEarnedAccepted={props.onEarnedAccepted} onChanged={props.onEarnedChanged} />
         <ConfigurationsSection account={account} configurations={props.configurations} onChanged={props.onChanged} onError={props.onError} />
-        {account.referrals.enabled ? <ReferralsSection capability={account.referrals} programActive={account.billing?.commercial?.program_active === true} onUnauthorized={props.onError} /> : null}
+        <ReferralsSection capability={account.referrals} ownerId={account.user_id} historyAvailable={props.historyAvailable} commercial programActive={account.billing?.commercial?.program_active === true} onUnauthorized={props.onError} />
         <SupportSection onError={props.onError} />
       </div>
       <HelpEntry />

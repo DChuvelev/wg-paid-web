@@ -17,6 +17,10 @@ const ReviewAccountPage = lazy(() => import('./ReviewAccountPage').then((module)
 
 function isUnauthorized(error: unknown) { return error instanceof AccessApiError && error.status === 401; }
 
+function isAccessDenied(error: unknown) {
+  return error instanceof AccessApiError && (error.status === 401 || error.status === 403);
+}
+
 export function AccountPage() {
   const { t } = useLocale();
   const location = useLocation();
@@ -78,6 +82,7 @@ export function AccountPage() {
   if (!accountQuery.data || !configurationsQuery.data) return <AppShell title={t('account')}><p className={styles.error}>{t('accountLoadFailed')}</p></AppShell>;
   const common = {
     helpReady: accountQuery.isSuccess && configurationsQuery.isSuccess,
+    historyAvailable: !logoutMutation.isPending && !isAccessDenied(accountQuery.error) && !isAccessDenied(configurationsQuery.error),
     account: accountQuery.data,
     configurations: configurationsQuery.data,
     notice: (location.state as { noticeKey?: string } | null)?.noticeKey === 'signedIn',

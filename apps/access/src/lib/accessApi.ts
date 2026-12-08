@@ -40,6 +40,7 @@ import {
   type MagicLinkRecoveryResponse,
   type ProfileConfigDownloadResponse,
   type ReferralInviteCreateResponse,
+  type ReferralInviteHistoryPage,
   type ReferralInviteSummary,
   type RoutingExitCatalogResponse
 } from '@wg-paid/api';
@@ -264,9 +265,32 @@ export async function updateEarnedRetirements(body: EarnedRetirementRequest) {
   throw accessApiError(result.response);
 }
 
+function isReferralRow(data: unknown): data is Record<string, unknown> {
+  return typeof data === 'object' && data !== null &&
+    'invite_id' in data && typeof data.invite_id === 'string';
+}
+
 export async function loadReferrals(signal?: AbortSignal): Promise<Array<ReferralInviteSummary>> {
   const result = await accountReferralsV2AccountReferralsGet(requestOptions(signal));
-  if (result.data) return result.data;
+  if (Array.isArray(result.data) && result.data.every((item) => isReferralRow(item) && !('outcome' in item))) {
+    return result.data;
+  }
+  throw accessApiError(result.response);
+}
+
+export async function loadReferralHistory(limit: number, offset: number, signal?: AbortSignal): Promise<ReferralInviteHistoryPage> {
+  const result = await accountReferralsV2AccountReferralsGet({
+    ...requestOptions(signal),
+    cache: 'no-store',
+    query: { include_outcomes: true, limit, offset }
+  });
+  const page = result.data;
+  if (!page || Array.isArray(page) || !Array.isArray(page.items)) throw accessApiError(result.response);
+  const { items, next_offset: nextOffset } = page;
+  const validOffset = nextOffset === null ||
+    (Number.isInteger(nextOffset) && nextOffset > offset && nextOffset <= 2147483647);
+  const validRows = items.every((item) => isReferralRow(item) && item.outcome && typeof item.outcome === 'object');
+  if (validOffset && validRows) return page;
   throw accessApiError(result.response);
 }
 

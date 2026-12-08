@@ -1,6 +1,6 @@
 # Pinned FastAPI contract
 
-The owner-provided L5 R02 export is the base of the current pinned input. It accompanies VM121 source
+The owner-provided L5 R02 export is the historical base of the pinned input. It accompanies VM121 source
 `c53b7934575a518e0cc776719e237679b0e3ed23`, tree
 `d04d4b0f95b01735543a6a55379d08141c22d8fc`, schema `0027_personal_mail_kinds`.
 
@@ -56,7 +56,7 @@ of the L5 input. Applications use `@wg-paid/api/billing`.
 
 ## L9A Admin campaign quantity
 
-The current input is the verbatim offline `openapi-target.json` supplied in
+The L9A input was the verbatim offline `openapi-target.json` supplied in
 `L9A_CODEX_FRONTEND_HANDOFF.zip`. Its canonical hash was confirmed by the
 production postcheck for `STEP_050M07P29L9A_R02_VM121_BULK_TRIAL_QUANTITY`
 (PASS, RC=0). VM121 source `c1310c5eff88bf0483809ec0b523254dc00d6dda`,
@@ -68,3 +68,19 @@ tree `b612465d7ffec436230b57657ee29cf4b9216a10`, migration `0028_bulk_trial_quan
 - The only schema changes add optional `wireguard_profile_limit` to
   `AdminBulkInviteCreateRequest` and required `wireguard_profile_limit` to
   `AdminBulkInviteSummary`. The Billing projection remains byte-identical.
+
+## L9B Access own invitation history
+
+The current input is the verbatim offline `openapi-target.json` supplied in
+`L9B_CODEX_FRONTEND_HANDOFF.zip`. Its canonical hash was confirmed by
+`STEP_050M07P29L9B_R01_VM121_OWN_INVITATION_HISTORY` (PASS, RC=0).
+VM121 source `3d8cf6cf92da4a12b89fa38789047dda149d9399`, tree
+`085ea8f9bd43b452d384aabc6429522db6840561`, migration `0028_bulk_trial_quantity`.
+
+- OpenAPI 3.1.0, 93 paths, 104 operations, 139 schemas
+- Raw SHA-256 `86a36a7e67eff8853a5940eae097f08cde79b046334ffcf2a52f2bb36e0b8cb1`
+- Canonical SHA-256 `9293e5a7176aaf1fb334b121f744c4e73df32170f99bbad25a712cd8d1aec309`
+- GET `/v2/account/referrals` keeps its default array response and adds an explicit
+  paginated mode using `ReferralInviteHistoryPage`, `ReferralInviteHistoryItem`,
+  and `ReferralInviteOutcome`. All other operations and existing schemas match L9A.
+  The Billing and broadcasts inputs and generated bindings match L9A byte for byte.

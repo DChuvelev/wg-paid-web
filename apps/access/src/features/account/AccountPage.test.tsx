@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { focusManager } from '@tanstack/react-query';
-import type { AccountMeResponse, BillingPaymentSummary, CommercialView, ConfigurationSummary, ReferralInviteSummary } from '@wg-paid/api';
+import type { AccountMeResponse, BillingPaymentSummary, CommercialView, ConfigurationSummary, ReferralInviteHistoryItem, ReferralInviteHistoryPage, ReferralInviteSummary } from '@wg-paid/api';
 import {
   AccessApiError,
   addEarnedQuantity,
@@ -17,6 +17,7 @@ import {
   loadConfigurations,
   loadRoutingExits,
   loadReferrals,
+  loadReferralHistory,
   logout,
   reissueReferral,
   revokeReferral,
@@ -29,7 +30,7 @@ import { renderApp } from '../../test/renderApp';
 import { paymentAttemptStorageKey } from '../billing/paymentAttempt';
 import { helpStorageKey } from '../help/helpStorage';
 import { resources } from '../../i18n/resources';
-import { accountKey, configurationsKey, referralsKey, billingPaymentsKey } from './queryKeys';
+import { accountKey, configurationsKey, referralHistoryKey, referralsKey, billingPaymentsKey } from './queryKeys';
 
 vi.mock('../../lib/accessApi', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/accessApi')>();
@@ -47,6 +48,7 @@ vi.mock('../../lib/accessApi', async (importOriginal) => {
     loadConfigurations: vi.fn(),
     loadRoutingExits: vi.fn(),
     loadReferrals: vi.fn(),
+    loadReferralHistory: vi.fn(),
     createReferral: vi.fn(),
     reissueReferral: vi.fn(),
     revokeReferral: vi.fn(),
@@ -189,6 +191,7 @@ beforeEach(() => {
   vi.mocked(loadBillingPayments).mockResolvedValue([]);
   vi.mocked(loadBillingPayment).mockImplementation(async (paymentId) => billingPayment(paymentId, 'pending', { created_at: new Date().toISOString(), updated_at: new Date().toISOString() }));
   vi.mocked(loadReferrals).mockResolvedValue([]);
+  vi.mocked(loadReferralHistory).mockReset().mockResolvedValue({ items: [], next_offset: null });
   vi.mocked(createConfiguration).mockResolvedValue();
   vi.mocked(createProfileConfigDownload).mockResolvedValue('#config-download');
   vi.mocked(updateBillingPendingRetirements).mockResolvedValue({ configuration_ids: ['configuration-2'], effective_at: '2026-02-01T00:00:00Z' });
@@ -295,12 +298,19 @@ const currentPaidPayment = () => billingPayment('current-paid', 'succeeded', {
   target_period_end: new Date(Date.now() + 86400000).toISOString()
 });
 
-test('pilot keeps the legacy cabinet and does not mount billing or referrals when disabled', async () => {
+test('pilot keeps history available without billing or actionable referrals when creation is disabled', async () => {
   renderApp('/account');
   await screen.findByText('Devices: 2 / 3');
   expect(screen.queryByText('Access and billing')).toBeNull();
   expect(screen.queryByText('Referrals')).toBeNull();
   expect(loadBillingPayments).not.toHaveBeenCalled();
+  expect(loadReferrals).not.toHaveBeenCalled();
+  const history = screen.getByRole('button', { name: 'My invitations' });
+  expect(history).toHaveAttribute('aria-expanded', 'false');
+  expect(loadReferralHistory).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'Create invitation' })).toBeNull();
+  fireEvent.click(history);
+  expect(await screen.findByText('No invitations yet.')).toBeVisible();
   expect(loadReferrals).not.toHaveBeenCalled();
 });
 
@@ -507,6 +517,8 @@ test('review surface renders the ready WireGuard download and library without lo
   expect(loadRoutingExits).not.toHaveBeenCalled();
   expect(loadBillingPayments).not.toHaveBeenCalled();
   expect(loadReferrals).not.toHaveBeenCalled();
+  expect(loadReferralHistory).not.toHaveBeenCalled();
+  expect(screen.queryByRole('button', { name: 'My invitations' })).toBeNull();
   expect(screen.queryByText(/Amnezia|AWG|QR code|Routing|Forced location|Access and billing|Referrals|Configurations:/i)).toBeNull();
   expect(screen.queryByRole('button', { name: /Add configuration|Show .* QR|Add name|Edit name/i })).toBeNull();
   expect(document.body.textContent).not.toMatch(/review-configuration|review-wg-profile|10\.253\.0\.2|review-grant/);
@@ -2093,14 +2105,16 @@ test('Commercial Help preserves the first five Russian topics, places support si
   expect(within(supportHelp).getByRole('button', { name: 'Next' })).toBeTruthy();
 }, 15000);
 
-test.each(['pilot', 'commercial'] as const)('%s ordinary account appends support immediately after Invitations', async (surface) => {
+test.each(['pilot', 'commercial'] as const)('%s ordinary account puts history below invitation controls and support immediately after', async (surface) => {
   const current = surface === 'commercial' ? commercialAccount() : { ...account };
   current.referrals = { ...account.referrals, enabled: true, can_create: true };
   vi.mocked(loadAccount).mockResolvedValue(current);
   renderApp('/account');
   const support = await screen.findByRole('region', { name: 'Ask for support' });
   const invitations = document.querySelector('[data-help-anchor="invitations"]')!;
-  expect(invitations.nextElementSibling).toBe(support);
+  const history = screen.getByRole('region', { name: 'My invitations' });
+  expect(invitations.nextElementSibling).toBe(history);
+  expect(history.nextElementSibling).toBe(support);
   expect(screen.getByText('500 characters left')).toBeTruthy();
 });
 
@@ -2330,4 +2344,257 @@ test('earned retirement can be reselected and canceled without changing active d
   expect(await screen.findByText('Scheduled reduction canceled.')).toBeTruthy();
   expect(updateEarnedRetirements).toHaveBeenNthCalledWith(2, { target_quantity: 2, configuration_ids: [] });
   expect(within(screen.getByRole('list', { name: 'Your devices' })).getAllByRole('listitem')).toHaveLength(2);
+});
+
+const historyInvite = (
+  id: string,
+  state: ReferralInviteSummary['state'] = 'used',
+  outcome: Partial<ReferralInviteHistoryItem['outcome']> = {}
+): ReferralInviteHistoryItem => ({
+  ...referral(id, state),
+  outcome: { registration: 'registered', first_full_payment: 'paid', bonus: 'not_earned', ...outcome }
+});
+
+const namedHistory = (name: string, next_offset: number | null = null): ReferralInviteHistoryPage => ({
+  items: [historyInvite('synthetic-invite-id', 'used', { invitee_display_name: name })],
+  next_offset
+});
+
+async function expandHistory() {
+  const toggle = await screen.findByRole('button', { name: 'My invitations' });
+  fireEvent.click(toggle);
+  return within(screen.getByRole('region', { name: 'My invitations' }));
+}
+
+test('commercial history shows independent results and only verified names; balance is not the award', async () => {
+  vi.mocked(loadAccount).mockResolvedValue(commercialAccount('trial', { commercial: commercialView() }));
+  vi.mocked(loadReferralHistory).mockResolvedValue({
+    items: [
+      historyInvite('hidden-expired-id', 'expired', { invitee_display_name: 'Synthetic Ada', registered_at: '2026-01-03T00:00:00Z' }),
+      historyInvite('hidden-revoked-id', 'revoked', { bonus: 'earned', invitee_display_name: null, registered_at: null }),
+      historyInvite('hidden-used-id', 'used', { first_full_payment: 'unknown', bonus: 'unknown', invitee_display_name: '   ' }),
+      { ...historyInvite('hidden-active-id', 'active', { registration: 'not_registered', first_full_payment: 'not_observed', bonus: 'not_earned', invitee_display_name: 'Unverified name' }), expires_at: null },
+      historyInvite('hidden-awaiting-id', 'awaiting_confirmation', { registration: 'unknown', first_full_payment: 'not_applicable', bonus: 'not_applicable', invitee_display_name: 'Unverified two' })
+    ],
+    next_offset: null
+  });
+  renderApp('/account', { strict: true });
+  const toggle = await screen.findByRole('button', { name: 'My invitations' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(loadReferralHistory).not.toHaveBeenCalled();
+  const section = await expandHistory();
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await section.findByText('Synthetic Ada');
+  const [expired, revoked, used, active, awaiting] = section.getAllByRole('listitem').map((item) => within(item));
+  expect(expired.getByText('Expired')).toBeVisible();
+  expect(expired.getByText('Registered')).toBeVisible();
+  expect(expired.getByText('First month paid')).toBeVisible();
+  expect(expired.getByText('No bonus credited')).toBeVisible();
+  expect(expired.getByText('Synthetic Ada').nextElementSibling).toHaveAttribute('datetime', '2026-01-03T00:00:00Z');
+  expect(revoked.getByText('Revoked')).toBeVisible();
+  expect(revoked.getByText('Registered')).toBeVisible();
+  expect(revoked.getByText('1 bonus month credited')).toBeVisible();
+  expect(used.getByText('Used')).toBeVisible();
+  expect(used.getByText('Payment data unavailable')).toBeVisible();
+  expect(used.getByText('Bonus data unavailable')).toBeVisible();
+  expect(active.getByText('Active')).toBeVisible();
+  expect(active.getByText('Awaiting registration')).toBeVisible();
+  expect(active.getByText('Payment not yet confirmed')).toBeVisible();
+  expect(awaiting.getByText('Awaiting confirmation')).toBeVisible();
+  expect(awaiting.getByText('Registration status unknown')).toBeVisible();
+  expect(awaiting.queryByText('Payment')).toBeNull();
+  expect(awaiting.queryByText('Bonus')).toBeNull();
+  expect(awaiting.getByText('1/1/2026')).toHaveAttribute('datetime', '2026-01-01T00:00:00Z');
+  expect(toggle.closest('section')?.textContent).not.toMatch(/hidden-.*-id|Unverified/);
+  expect(section.queryByRole('textbox')).toBeNull();
+  expect(section.queryByRole('button', { name: 'Load more' })).toBeNull();
+  expect(loadReferralHistory).toHaveBeenCalledExactlyOnceWith(50, 0, expect.any(AbortSignal));
+  expect(loadReferrals).not.toHaveBeenCalled();
+});
+
+test('pilot shows confirmed payment with no commercial bonus, and history does not poll or refetch on focus', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  vi.mocked(loadReferralHistory).mockResolvedValue({ items: [historyInvite('pilot-paid', 'used', { bonus: 'earned' })], next_offset: null });
+  renderApp('/account');
+  const section = await expandHistory();
+  expect(await section.findByText('First month paid')).toBeVisible();
+  expect(section.queryByText(/bonus/i)).toBeNull();
+  await act(async () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await vi.advanceTimersByTimeAsync(20000);
+  });
+  focusManager.setFocused(undefined);
+  expect(loadReferralHistory).toHaveBeenCalledTimes(1);
+});
+
+test('history follows next_offset, retries pagination, deduplicates and refreshes from the first page', async () => {
+  vi.mocked(loadReferralHistory)
+    .mockRejectedValueOnce(new AccessApiError(503))
+    .mockResolvedValueOnce(namedHistory('First result', 37))
+    .mockRejectedValueOnce(new AccessApiError(500))
+    .mockResolvedValueOnce({ items: [namedHistory('Duplicate').items[0]!, historyInvite('second-id', 'used', { invitee_display_name: 'Second result' })], next_offset: null })
+    .mockResolvedValueOnce({ items: [], next_offset: null });
+  renderApp('/account');
+  const section = await expandHistory();
+  expect(await section.findByRole('alert')).toHaveTextContent('Could not load invitation history.');
+  fireEvent.click(section.getByRole('button', { name: 'Retry history' }));
+  await section.findByText('First result');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  expect(await section.findByRole('alert')).toHaveTextContent('Could not load more invitations.');
+  expect(section.getByText('First result')).toBeVisible();
+  fireEvent.click(section.getByRole('button', { name: 'Retry loading more' }));
+  await section.findByText('Second result');
+  expect(section.getAllByRole('listitem')).toHaveLength(2);
+  expect(section.queryByText('Duplicate')).toBeNull();
+  expect(section.queryByRole('button', { name: 'Load more' })).toBeNull();
+  fireEvent.click(section.getByRole('button', { name: 'Refresh history' }));
+  expect(await section.findByText('No invitations yet.')).toBeVisible();
+  expect(section.queryByRole('listitem')).toBeNull();
+  expect(vi.mocked(loadReferralHistory).mock.calls.map(([, offset]) => offset)).toEqual([0, 0, 37, 37, 0]);
+});
+
+test('refresh and collapse abort pending pages; reopening reads a fresh first page', async () => {
+  const latePage = Promise.withResolvers<ReferralInviteHistoryPage>();
+  const lateRefresh = Promise.withResolvers<ReferralInviteHistoryPage>();
+  vi.mocked(loadReferralHistory)
+    .mockResolvedValueOnce(namedHistory('Before refresh', 37))
+    .mockReturnValueOnce(latePage.promise)
+    .mockReturnValueOnce(lateRefresh.promise)
+    .mockResolvedValueOnce(namedHistory('After reopen'));
+  const { queryClient } = renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Before refresh');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  await waitFor(() => expect(loadReferralHistory).toHaveBeenCalledTimes(2));
+  fireEvent.click(section.getByRole('button', { name: 'Refresh history' }));
+  await waitFor(() => expect(loadReferralHistory).toHaveBeenCalledTimes(3));
+  expect(vi.mocked(loadReferralHistory).mock.calls[1]?.[2]?.aborted).toBe(true);
+  await act(async () => latePage.resolve(namedHistory('Stale page')));
+  expect(section.queryByRole('listitem')).toBeNull();
+
+  fireEvent.click(section.getByRole('button', { name: 'My invitations' }));
+  expect(vi.mocked(loadReferralHistory).mock.calls[2]?.[2]?.aborted).toBe(true);
+  expect(queryClient.getQueryData(referralHistoryKey(account.user_id))).toBeUndefined();
+  fireEvent.click(section.getByRole('button', { name: 'My invitations' }));
+  await section.findByText('After reopen');
+  await act(async () => lateRefresh.resolve(namedHistory('Stale refresh')));
+  expect(section.queryByText('Stale refresh')).toBeNull();
+  expect(vi.mocked(loadReferralHistory).mock.calls.map(([, offset]) => offset)).toEqual([0, 37, 0, 0]);
+});
+
+test('a different account owner gets a fresh disclosure and late prior-owner pages are discarded', async () => {
+  const latePage = Promise.withResolvers<ReferralInviteHistoryPage>();
+  vi.mocked(loadReferralHistory).mockResolvedValueOnce(namedHistory('Previous owner row', 21))
+    .mockReturnValueOnce(latePage.promise).mockResolvedValueOnce(namedHistory('Current owner row'));
+  const { queryClient } = renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Previous owner row');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  await waitFor(() => expect(loadReferralHistory).toHaveBeenCalledTimes(2));
+  vi.mocked(loadAccount).mockResolvedValue({ ...account, user_id: 'user-2', email: 'next-owner@example.test' });
+  await act(async () => { await queryClient.invalidateQueries({ queryKey: accountKey }); });
+  await screen.findByText('next-owner@example.test');
+  const toggle = screen.getByRole('button', { name: 'My invitations' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  expect(vi.mocked(loadReferralHistory).mock.calls[1]?.[2]?.aborted).toBe(true);
+  expect(queryClient.getQueryData(referralHistoryKey(account.user_id))).toBeUndefined();
+  expect(loadReferralHistory).toHaveBeenCalledTimes(2);
+  fireEvent.click(toggle);
+  await screen.findByText('Current owner row');
+  await act(async () => latePage.resolve(namedHistory('Late prior owner')));
+  expect(screen.queryByText(/Previous owner row|Late prior owner/)).toBeNull();
+});
+
+test('logout aborts history, removes private cache and ignores a late page', async () => {
+  const latePage = Promise.withResolvers<ReferralInviteHistoryPage>();
+  vi.mocked(loadReferralHistory).mockResolvedValueOnce(namedHistory('Private before logout', 7)).mockReturnValueOnce(latePage.promise);
+  vi.mocked(logout).mockResolvedValue();
+  const { queryClient } = renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Private before logout');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  await waitFor(() => expect(loadReferralHistory).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Logout' }));
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/));
+  expect(vi.mocked(loadReferralHistory).mock.calls[1]?.[2]?.aborted).toBe(true);
+  await act(async () => latePage.resolve(namedHistory('Late session row')));
+  expect(queryClient.getQueryData(referralHistoryKey(account.user_id))).toBeUndefined();
+  expect(screen.queryByText(/Private before logout|Late session row/)).toBeNull();
+});
+
+test.each([401, 403])('history HTTP %i removes previously visible private rows and cached pages', async (status) => {
+  vi.mocked(loadReferralHistory).mockResolvedValueOnce(namedHistory('Private first page', 53))
+    .mockRejectedValueOnce(new AccessApiError(status)).mockResolvedValueOnce(namedHistory('After explicit retry'));
+  const { queryClient } = renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Private first page');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  if (status === 401) {
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/));
+  } else {
+    expect(await section.findByRole('alert')).toHaveTextContent('Invitation history is unavailable for this session.');
+    expect(screen.getByTestId('location')).toHaveTextContent(/^\/account$/);
+  }
+  expect(screen.queryByText('Private first page')).toBeNull();
+  expect(queryClient.getQueryData(referralHistoryKey(account.user_id))).toBeUndefined();
+  expect(loadReferralHistory).toHaveBeenCalledTimes(2);
+  if (status === 403) {
+    fireEvent.click(section.getByRole('button', { name: 'Retry history' }));
+    expect(await section.findByText('After explicit retry')).toBeVisible();
+    expect(loadReferralHistory).toHaveBeenLastCalledWith(50, 0, expect.any(AbortSignal));
+  }
+});
+
+test('successful create, reissue and revoke restart open history, and closed history stays idle', async () => {
+  const active = referral('write-invite');
+  vi.mocked(loadAccount).mockResolvedValue({ ...account, referrals: { ...account.referrals, enabled: true, can_create: true } });
+  vi.mocked(loadReferrals).mockResolvedValue([active]);
+  vi.mocked(createReferral).mockResolvedValue({ invite: active, invite_token: 'synthetic-created-token' });
+  vi.mocked(reissueReferral).mockResolvedValue({ invite: active, invite_token: 'synthetic-reissued-token' });
+  vi.mocked(revokeReferral).mockResolvedValue({ ...active, state: 'revoked', can_reissue_share_link: false });
+  const latePage = Promise.withResolvers<ReferralInviteHistoryPage>();
+  vi.mocked(loadReferralHistory).mockResolvedValueOnce(namedHistory('Initial snapshot', 13))
+    .mockReturnValueOnce(latePage.promise)
+    .mockResolvedValueOnce(namedHistory('After create')).mockResolvedValueOnce(namedHistory('After reissue'))
+    .mockResolvedValueOnce(namedHistory('After revoke'));
+  renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Initial snapshot');
+  fireEvent.click(section.getByRole('button', { name: 'Load more' }));
+  await waitFor(() => expect(loadReferralHistory).toHaveBeenCalledTimes(2));
+  fireEvent.click(screen.getByRole('button', { name: 'Create invitation' }));
+  await section.findByText('After create');
+  expect(vi.mocked(loadReferralHistory).mock.calls[1]?.[2]?.aborted).toBe(true);
+  await act(async () => latePage.resolve(namedHistory('Stale before create')));
+  expect(section.queryByText('Stale before create')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /previous link stops working/ }));
+  await section.findByText('After reissue');
+  expect(section.queryByRole('textbox')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Revoke' }));
+  await section.findByText('After revoke');
+  expect(screen.queryByLabelText('One-time invitation URL write-invite')).toBeNull();
+
+  fireEvent.click(section.getByRole('button', { name: 'My invitations' }));
+  const create = screen.getByRole('button', { name: 'Create invitation' });
+  fireEvent.click(create);
+  await waitFor(() => expect(createReferral).toHaveBeenCalledTimes(2));
+  await waitFor(() => expect(create).toBeEnabled());
+  expect(vi.mocked(loadReferralHistory).mock.calls.map(([, offset]) => offset)).toEqual([0, 13, 0, 0, 0]);
+});
+
+test('disabling invitation creation keeps open history available without actionable controls', async () => {
+  vi.mocked(loadAccount).mockResolvedValue({ ...account, referrals: { ...account.referrals, enabled: true, can_create: true } });
+  vi.mocked(loadReferralHistory).mockResolvedValue(namedHistory('Registered before permission changed'));
+  const { queryClient } = renderApp('/account');
+  const section = await expandHistory();
+  await section.findByText('Registered before permission changed');
+  expect(screen.getByRole('button', { name: 'Create invitation' })).toBeVisible();
+
+  vi.mocked(loadAccount).mockResolvedValue(account);
+  await act(async () => { await queryClient.invalidateQueries({ queryKey: accountKey }); });
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Create invitation' })).toBeNull());
+  expect(section.getByText('Registered before permission changed')).toBeVisible();
+  expect(section.getByRole('button', { name: 'My invitations' })).toHaveAttribute('aria-expanded', 'true');
+  expect(loadReferralHistory).toHaveBeenCalledTimes(1);
 });

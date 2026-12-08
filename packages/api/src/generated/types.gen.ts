@@ -3699,6 +3699,81 @@ export type ReferralInviteCreateResponse = {
 };
 
 /**
+ * ReferralInviteHistoryItem
+ */
+export type ReferralInviteHistoryItem = {
+    /**
+     * Can Reissue Share Link
+     */
+    can_reissue_share_link: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Expires At
+     */
+    expires_at: string | null;
+    /**
+     * Invite Id
+     */
+    invite_id: string;
+    /**
+     * Max Uses
+     */
+    max_uses: number;
+    outcome: ReferralInviteOutcome;
+    /**
+     * State
+     */
+    state: 'active' | 'awaiting_confirmation' | 'used' | 'revoked' | 'expired';
+    /**
+     * Used Count
+     */
+    used_count: number;
+};
+
+/**
+ * ReferralInviteHistoryPage
+ */
+export type ReferralInviteHistoryPage = {
+    /**
+     * Items
+     */
+    items: Array<ReferralInviteHistoryItem>;
+    /**
+     * Next Offset
+     */
+    next_offset: number | null;
+};
+
+/**
+ * ReferralInviteOutcome
+ */
+export type ReferralInviteOutcome = {
+    /**
+     * Bonus
+     */
+    bonus: 'not_applicable' | 'earned' | 'not_earned' | 'unknown';
+    /**
+     * First Full Payment
+     */
+    first_full_payment: 'not_applicable' | 'paid' | 'not_observed' | 'unknown';
+    /**
+     * Invitee Display Name
+     */
+    invitee_display_name?: string | null;
+    /**
+     * Registered At
+     */
+    registered_at?: string | null;
+    /**
+     * Registration
+     */
+    registration: 'not_registered' | 'registered' | 'unknown';
+};
+
+/**
  * ReferralInviteSummary
  */
 export type ReferralInviteSummary = {
@@ -5403,7 +5478,20 @@ export type AccountProfileQrV2AccountProfilesProfileIdQrSvgGetResponses = {
 export type AccountReferralsV2AccountReferralsGetData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Include Outcomes
+         */
+        include_outcomes?: boolean;
+        /**
+         * Limit
+         */
+        limit?: number;
+        /**
+         * Offset
+         */
+        offset?: number;
+    };
     url: '/v2/account/referrals';
 };
 
@@ -5422,7 +5510,7 @@ export type AccountReferralsV2AccountReferralsGetResponses = {
      *
      * Successful Response
      */
-    200: Array<ReferralInviteSummary>;
+    200: Array<ReferralInviteSummary> | ReferralInviteHistoryPage;
 };
 
 export type AccountReferralsV2AccountReferralsGetResponse = AccountReferralsV2AccountReferralsGetResponses[keyof AccountReferralsV2AccountReferralsGetResponses];

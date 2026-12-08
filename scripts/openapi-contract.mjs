@@ -1,12 +1,12 @@
 import { createHash } from 'node:crypto';
 
-export const expectedRawSha256 = '874d7c016af4d13c6f3245e37b1c1bdc61dc2a2fec018a98aead21c2d37ec0cb';
+export const expectedRawSha256 = '86a36a7e67eff8853a5940eae097f08cde79b046334ffcf2a52f2bb36e0b8cb1';
 
 export const expectedOpenApi = Object.freeze({
-  canonicalSha256: '9f82a0bd5bc44165924f78d4aee6ed87ee99e6c433aa064bf3a1d4fb3a8b5cce',
+  canonicalSha256: '9293e5a7176aaf1fb334b121f744c4e73df32170f99bbad25a712cd8d1aec309',
   paths: 93,
   operations: 104,
-  schemas: 136,
+  schemas: 139,
   version: '3.1.0'
 });
 

@@ -21,6 +21,35 @@ test('pins authoritative source and exact deterministic GET-only Billing closure
       const { get, ...originalOperations } = current.paths[path];
       expect(originalOperations).toEqual(historical);
       expect(get.operationId).toBe('user_workspace_v2_admin_users__user_id__get');
+    } else if (path === '/v2/account/referrals') {
+      const legacyGet = historical.get;
+      const response = legacyGet.responses['200'];
+      const { title, ...legacyArray } = response.content['application/json'].schema;
+      expect(current.paths[path]).toEqual({
+        ...historical,
+        get: {
+          ...legacyGet,
+          parameters: [
+            { in: 'query', name: 'include_outcomes', required: false, schema: { default: false, title: 'Include Outcomes', type: 'boolean' } },
+            { in: 'query', name: 'limit', required: false, schema: { default: 50, maximum: 100, minimum: 1, title: 'Limit', type: 'integer' } },
+            { in: 'query', name: 'offset', required: false, schema: { default: 0, maximum: 2147483647, minimum: 0, title: 'Offset', type: 'integer' } },
+            ...legacyGet.parameters
+          ],
+          responses: {
+            ...legacyGet.responses,
+            '200': {
+              ...response,
+              content: {
+                ...response.content,
+                'application/json': {
+                  ...response.content['application/json'],
+                  schema: { title, anyOf: [legacyArray, { $ref: '#/components/schemas/ReferralInviteHistoryPage' }] }
+                }
+              }
+            }
+          }
+        }
+      });
     } else {
       expect(current.paths[path]).toEqual(historical);
     }

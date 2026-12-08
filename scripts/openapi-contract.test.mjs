@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('874d7c016af4d13c6f3245e37b1c1bdc61dc2a2fec018a98aead21c2d37ec0cb');
+      .toBe('86a36a7e67eff8853a5940eae097f08cde79b046334ffcf2a52f2bb36e0b8cb1');
     expect(Object.keys(document.paths)).toHaveLength(93);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 136 });
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 139 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -346,6 +346,7 @@ test('pins the two workspace reads and independent nonnegative history offsets',
 test('L9A adds exactly the two campaign quantity properties and the response requirement', async () => {
   const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
   const document = parseJsonForCanonicalization(source);
+  restoreL9AContract(document);
   const { AdminBulkInviteCreateRequest: request, AdminBulkInviteSummary: summary } = document.components.schemas;
   const property = 'wireguard_profile_limit';
   expect(canonicalizeJson(request.properties[property]))
@@ -357,4 +358,31 @@ test('L9A adds exactly the two campaign quantity properties and the response req
   delete summary.properties[property];
   summary.required.splice(summary.required.indexOf(property), 1);
   expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
+});
+
+function restoreL9AContract(current) {
+  const schemas = current.components.schemas;
+  const get = current.paths['/v2/account/referrals'].get;
+  const response = get.responses['200'].content['application/json'];
+  const { anyOf: [legacyArray], title } = response.schema;
+
+  expect(Object.keys(schemas.ReferralInviteOutcome.properties).sort()).toEqual([
+    'bonus', 'first_full_payment', 'invitee_display_name', 'registered_at', 'registration'
+  ]);
+  expect(Object.keys(schemas.ReferralInviteHistoryItem.properties).sort()).toEqual([
+    ...Object.keys(schemas.ReferralInviteSummary.properties), 'outcome'
+  ].sort());
+  expect(Object.keys(schemas.ReferralInviteHistoryPage.properties).sort()).toEqual(['items', 'next_offset']);
+  delete schemas.ReferralInviteOutcome;
+  delete schemas.ReferralInviteHistoryItem;
+  delete schemas.ReferralInviteHistoryPage;
+  get.parameters = get.parameters.slice(3);
+  response.schema = { ...legacyArray, title };
+  return current;
+}
+
+test('L9B reverses to the exact L9A contract after removing only the history extension', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  expect(fingerprintOpenApi(restoreL9AContract(parseJsonForCanonicalization(source))))
+    .toBe('9f82a0bd5bc44165924f78d4aee6ed87ee99e6c433aa064bf3a1d4fb3a8b5cce');
 });

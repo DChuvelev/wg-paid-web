@@ -3,11 +3,22 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReferralCapabilitySummary, ReferralInviteCreateResponse, ReferralInviteSummary } from '@wg-paid/api';
 import { useLocale } from '../../i18n/localeContext';
 import { AccessApiError, createReferral, loadReferrals, reissueReferral, revokeReferral } from '../../lib/accessApi';
-import { accountKey, referralsKey } from '../account/queryKeys';
+import { accountKey, referralHistoryKey, referralsKey } from '../account/queryKeys';
 import styles from './Referrals.module.css';
+import { ReferralHistory } from './ReferralHistory';
 import { useHelpAnchor, useHelpBlocker } from '../help/helpContext';
 
-interface Props { capability: ReferralCapabilitySummary; programActive?: boolean; onUnauthorized: (error: unknown) => void; }
+interface ActionProps {
+  capability: ReferralCapabilitySummary;
+  ownerId: string;
+  programActive?: boolean;
+  onUnauthorized: (error: unknown) => void;
+}
+
+interface Props extends ActionProps {
+  commercial: boolean;
+  historyAvailable: boolean;
+}
 type CopyFeedback = 'copied' | 'error';
 
 function isActionable(invite: ReferralInviteSummary) {
@@ -18,7 +29,20 @@ function replaceInvite(current: Array<ReferralInviteSummary> | undefined, invite
   return [invite, ...(current ?? []).filter((item) => item.invite_id !== invite.invite_id)];
 }
 
-export function ReferralsSection({ capability, programActive, onUnauthorized }: Props) {
+export function ReferralsSection({ commercial, historyAvailable, ...actions }: Props) {
+  return <>
+    {actions.capability.enabled ? <ReferralActions {...actions} /> : null}
+    {historyAvailable ? <ReferralHistory
+      key={actions.ownerId}
+      ownerId={actions.ownerId}
+      commercial={commercial}
+      standalone={!actions.capability.enabled}
+      onUnauthorized={actions.onUnauthorized}
+    /> : null}
+  </>;
+}
+
+function ReferralActions({ capability, ownerId, programActive, onUnauthorized }: ActionProps) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
   const [tokens, setTokens] = useState<Map<string, string>>(() => new Map());
@@ -83,6 +107,10 @@ export function ReferralsSection({ capability, programActive, onUnauthorized }: 
   }, [onUnauthorized, query.error]);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: referralsKey });
+  const refreshAfterWrite = () => {
+    void queryClient.resetQueries({ queryKey: referralHistoryKey(ownerId), exact: true });
+    return refresh();
+  };
   const handleError = (error: unknown) => { if (error instanceof AccessApiError && error.status === 401) onUnauthorized(error); };
   const rememberToken = (data: ReferralInviteCreateResponse) => {
     queryClient.setQueryData<Array<ReferralInviteSummary>>(referralsKey, (current) => replaceInvite(current, data.invite));
@@ -91,14 +119,14 @@ export function ReferralsSection({ capability, programActive, onUnauthorized }: 
   const create = useMutation({
     mutationFn: createReferral,
     onError: handleError,
-    onSuccess: async (data) => { nextEpoch(data.invite.invite_id); rememberToken(data); await refresh(); }
+    onSuccess: async (data) => { nextEpoch(data.invite.invite_id); rememberToken(data); await refreshAfterWrite(); }
   });
   const reissue = useMutation({
     mutationFn: ({ inviteId, epoch }: { inviteId: string; epoch: number }) => reissueReferral(inviteId).then((data) => ({ data, epoch, inviteId })),
     onError: handleError,
     onSuccess: async ({ data, epoch, inviteId }) => {
       if (mutationEpochs.current.get(inviteId) === epoch) rememberToken(data);
-      await refresh();
+      await refreshAfterWrite();
     }
   });
   const revoke = useMutation({
@@ -106,7 +134,7 @@ export function ReferralsSection({ capability, programActive, onUnauthorized }: 
     onError: async (error) => { handleError(error); if (error instanceof AccessApiError && error.status === 409) await refresh(); },
     onSuccess: async (invite) => {
       queryClient.setQueryData<Array<ReferralInviteSummary>>(referralsKey, (current) => replaceInvite(current, invite));
-      await refresh();
+      await refreshAfterWrite();
     }
   });
 

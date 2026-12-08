@@ -76,6 +76,7 @@ import {
   loadConfigurations,
   loadRoutingExits,
   loadReferrals,
+  loadReferralHistory,
   redeemBulkInvite,
   resendInvite,
   resendExpiredMagicLink,
@@ -113,6 +114,42 @@ test('loads referrals with same-origin credentials and propagates AbortSignal', 
   sdk.referralList.mockResolvedValue({ data: [], response: new Response(null, { status: 200 }) });
   await expect(loadReferrals(controller.signal)).resolves.toEqual([]);
   expect(sdk.referralList).toHaveBeenCalledWith({ credentials: 'same-origin', signal: controller.signal });
+});
+
+test('loads history explicitly with pagination, same-origin credentials, no-store and AbortSignal', async () => {
+  const { signal } = new AbortController();
+  const data = { items: [], next_offset: null };
+  sdk.referralList.mockResolvedValue({ data });
+  await expect(loadReferralHistory(50, 29, signal)).resolves.toEqual(data);
+  expect(sdk.referralList).toHaveBeenCalledExactlyOnceWith({
+    credentials: 'same-origin', cache: 'no-store', signal,
+    query: { include_outcomes: true, limit: 50, offset: 29 }
+  });
+});
+
+test.each([
+  [{ items: [], next_offset: null }],
+  [[null]],
+  [[{ invite_id: 'synthetic', outcome: {} }]]
+])('rejects a wrong response shape in legacy mode %j', async (data) => {
+  sdk.referralList.mockResolvedValue({ data });
+  await expect(loadReferrals()).rejects.toBeInstanceOf(AccessApiError);
+});
+
+test.each([
+  [[]], [{}], [{ items: [] }], [{ items: null, next_offset: null }],
+  [{ items: [], next_offset: 0 }], [{ items: [{ invite_id: 'synthetic' }], next_offset: null }]
+])(
+  'rejects a wrong history response shape or a non-advancing offset %j', async (data) => {
+    sdk.referralList.mockResolvedValue({ data });
+    await expect(loadReferralHistory(50, 0)).rejects.toBeInstanceOf(AccessApiError);
+  }
+);
+
+test.each([401, 403, 429, 503])('preserves HTTP %i in both invitation read modes', async (status) => {
+  sdk.referralList.mockResolvedValue({ response: new Response(null, { status, headers: { 'Retry-After': '12' } }) });
+  await expect(loadReferrals()).rejects.toMatchObject({ status, retryAfterSeconds: 12 });
+  await expect(loadReferralHistory(50, 0)).rejects.toMatchObject({ status, retryAfterSeconds: 12 });
 });
 
 test('creates a logical configuration without protocol selection and with CSRF', async () => {

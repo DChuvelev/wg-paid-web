@@ -19,6 +19,7 @@ export interface AccountSurfaceProps {
   onError: (error: unknown) => void;
   onLogout: () => void;
   helpReady: boolean;
+  historyAvailable: boolean;
 }
 
 export function PilotAccountPage(props: AccountSurfaceProps) {
@@ -40,7 +41,7 @@ function PilotContent(props: AccountSurfaceProps) {
       {props.logoutError ? <p className={styles.error} role="alert">{t('logoutFailed')}</p> : null}
       <DisplayNameForm account={account} onError={props.onError} />
       <ConfigurationsSection account={account} configurations={props.configurations} onChanged={props.onChanged} onError={props.onError} />
-      {account.referrals.enabled ? <ReferralsSection capability={account.referrals} onUnauthorized={props.onError} /> : null}
+      <ReferralsSection capability={account.referrals} ownerId={account.user_id} historyAvailable={props.historyAvailable} commercial={false} onUnauthorized={props.onError} />
       <SupportSection onError={props.onError} />
       <HelpEntry />
     </AppShell>
