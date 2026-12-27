@@ -51,3 +51,37 @@
 .backupMetrics div { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .backupMetrics dt { color: #52627a; }
 .backupMetrics dd { margin: 0; overflow-wrap: anywhere; }
+
+.physicalPanel { gap: 0.75rem; }
+.physicalCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0.75rem; }
+.physicalCards h5 { margin: 0; font-size: 1rem; }
+.physicalCards article { gap: 0.35rem; }
+.physicalMetadata { color: #52627a; font-size: 0.875rem; overflow-wrap: anywhere; }
+.physicalWindow { display: grid; gap: 0.55rem; min-width: 0; margin-top: 0.4rem; padding-top: 0.65rem; border-top: 1px solid #e1e7f0; }
+.physicalTable caption { text-align: left; font-size: 0.8rem; color: #52627a; margin-bottom: 0.3rem; }
+.physicalTable th, .physicalTable td { padding: 0.35rem 0.3rem; }
+.physicalLegend { display: flex; flex-wrap: wrap; gap: 0.2rem 0.85rem; font-size: 0.78rem; }
+.physicalLegend span { display: inline-flex; gap: 0.35rem; align-items: center; }
+.physicalLegend span::before { content: ''; width: 1rem; border-top: 2px solid currentColor; }
+.physicalLegend .physicalTx::before { border-top-style: dashed; }
+.physicalLegend .physicalPartial::before { height: 0.65rem; border: 0; background: #fae3b2; }
+.physicalRx { color: #1754a3; }
+.physicalTx { color: #a53d0c; }
+.physicalChart { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 0.4rem; font-size: 0.75rem; color: #52627a; min-width: 0; }
+.physicalAxisUnit { grid-column: 1 / -1; }
+.physicalPlot { display: contents; }
+.physicalPlot svg { display: block; width: 100%; height: 120px; overflow: visible; }
+.physicalYAxis { display: flex; flex-direction: column; justify-content: space-between; line-height: 14px; text-align: right; }
+.physicalXAxis { grid-column: 2; display: flex; justify-content: space-between; gap: 0.25rem; }
+.physicalXAxis time:last-child { text-align: right; }
+.physicalBand { fill: #fae3b2; }
+.physicalGridLine, .physicalCursor { stroke: #b9c5d6; vector-effect: non-scaling-stroke; }
+.physicalCursor { stroke: #52627a; stroke-dasharray: 2 3; }
+.physicalTrace { fill: none; stroke: currentColor; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.physicalTx .physicalTrace { stroke-dasharray: 5 3; }
+.physicalPoint { stroke: currentColor; stroke-width: 6; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.physicalTx .physicalPoint { stroke-width: 3; }
+.physicalDetails { font-size: 0.85rem; }
+.physicalDetails summary { display: list-item; padding-block: 0.55rem; }
+.physicalDetails label { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+.physicalDetails select { min-height: 2.75rem; max-width: 100%; border: 1px solid #b9c5d6; border-radius: 0.4rem; background: #fff; padding: 0.35rem; }

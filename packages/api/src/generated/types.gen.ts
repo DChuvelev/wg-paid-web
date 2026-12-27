@@ -510,6 +510,7 @@ export type AdminCapacitySnapshot = {
     };
     nic: AdminCapacityNic;
     node: AdminCapacityNode;
+    physical_links?: AdminPhysicalCapacitySnapshot | null;
     /**
      * Schema
      */
@@ -1181,6 +1182,317 @@ export type AdminMonitoringSummaryResponse = {
      * Window Start Utc
      */
     window_start_utc: string;
+};
+
+/**
+ * AdminPhysicalCapacityDay
+ */
+export type AdminPhysicalCapacityDay = {
+    /**
+     * Bin Seconds
+     */
+    bin_seconds: 900;
+    /**
+     * Covered Seconds
+     */
+    covered_seconds: number;
+    /**
+     * P95 Minutes
+     */
+    p95_minutes: number;
+    /**
+     * Points
+     */
+    points: [
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint
+    ];
+    /**
+     * Rx Avg Mbps
+     */
+    rx_avg_mbps: number | null;
+    /**
+     * Rx P95 Mbps
+     */
+    rx_p95_mbps: number | null;
+    /**
+     * Rx Peak Mbps
+     */
+    rx_peak_mbps: number | null;
+    /**
+     * Tx Avg Mbps
+     */
+    tx_avg_mbps: number | null;
+    /**
+     * Tx P95 Mbps
+     */
+    tx_p95_mbps: number | null;
+    /**
+     * Tx Peak Mbps
+     */
+    tx_peak_mbps: number | null;
+};
+
+/**
+ * AdminPhysicalCapacityLatest
+ */
+export type AdminPhysicalCapacityLatest = {
+    /**
+     * Covered Seconds
+     */
+    covered_seconds: number;
+    /**
+     * End Epoch
+     */
+    end_epoch: number;
+    /**
+     * Link Mbps
+     */
+    link_mbps: number | null;
+    /**
+     * Rx Avg Mbps
+     */
+    rx_avg_mbps: number;
+    /**
+     * Tx Avg Mbps
+     */
+    tx_avg_mbps: number;
+};
+
+/**
+ * AdminPhysicalCapacityLink
+ */
+export type AdminPhysicalCapacityLink = {
+    day: AdminPhysicalCapacityDay;
+    latest: AdminPhysicalCapacityLatest | null;
+    week: AdminPhysicalCapacityWeek;
+};
+
+/**
+ * AdminPhysicalCapacityPoint
+ */
+export type AdminPhysicalCapacityPoint = {
+    /**
+     * Covered Seconds
+     */
+    covered_seconds: number;
+    /**
+     * Rx Avg Mbps
+     */
+    rx_avg_mbps: number | null;
+    /**
+     * Tx Avg Mbps
+     */
+    tx_avg_mbps: number | null;
+};
+
+/**
+ * AdminPhysicalCapacitySnapshot
+ */
+export type AdminPhysicalCapacitySnapshot = {
+    /**
+     * As Of Epoch
+     */
+    as_of_epoch: number;
+    beeline: AdminPhysicalCapacityLink;
+    mgts: AdminPhysicalCapacityLink;
+};
+
+/**
+ * AdminPhysicalCapacityWeek
+ */
+export type AdminPhysicalCapacityWeek = {
+    /**
+     * Bin Seconds
+     */
+    bin_seconds: 10800;
+    /**
+     * Covered Seconds
+     */
+    covered_seconds: number;
+    /**
+     * P95 Minutes
+     */
+    p95_minutes: number;
+    /**
+     * Points
+     */
+    points: [
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint,
+        AdminPhysicalCapacityPoint
+    ];
+    /**
+     * Rx Avg Mbps
+     */
+    rx_avg_mbps: number | null;
+    /**
+     * Rx P95 Mbps
+     */
+    rx_p95_mbps: number | null;
+    /**
+     * Rx Peak Mbps
+     */
+    rx_peak_mbps: number | null;
+    /**
+     * Tx Avg Mbps
+     */
+    tx_avg_mbps: number | null;
+    /**
+     * Tx P95 Mbps
+     */
+    tx_p95_mbps: number | null;
+    /**
+     * Tx Peak Mbps
+     */
+    tx_peak_mbps: number | null;
 };
 
 /**

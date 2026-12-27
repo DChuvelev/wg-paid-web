@@ -97,3 +97,17 @@ the live contract at the deployment gate.
 - OpenAPI 3.1.0, 93 paths, 104 operations, 144 schemas
 - Raw SHA-256 `db9c537acd302a1af21447b4b450ca2613bdbbc790c20bb5376d5e33da20e2d5`
 - Canonical SHA-256 `19c34cb6ec1940653af87824cbe4ad49dde2d1b3a91e14e49807ae7b90c69158`
+
+## CM1E Admin physical capacity
+
+`openapi.json` is the byte-for-byte source-derived candidate supplied in
+`CM1E_CODEX_TASK_INPUT.zip`. It extends the accepted DR2E3 R02 live-equivalent
+contract with optional nullable `AdminCapacitySnapshot.physical_links` and six
+`AdminPhysicalCapacity*` schemas. The remaining schemas, paths and operations
+match that R02 reference. The candidate was generated offline from accepted
+VM121 models. A separate live comparison is required for release.
+
+- OpenAPI 3.1.0, 93 paths, 104 operations, 150 schemas
+- Raw SHA-256 `afecc2fd3f96ede76887e6893511cc80430e048adf39e39b42a0ce4f1a5b6294`
+- Canonical SHA-256 `f98d535afc4f8c9e1e808c2bd6db3f9b363e18f85b6787171ff9d437752459e1`
+- DR2E3 R02 live-equivalent canonical SHA-256 `3e450577575d2ebe27af44d27a6cf81e4fa47ac705adb35f4dad79568230af48`

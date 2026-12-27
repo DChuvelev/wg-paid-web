@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
-import type { AdminBackupGroup, AdminBackupSnapshot, AdminCapacityResponse, AdminCapacitySnapshot, AdminCapacityWindow, AdminMonitoringEventsResponse, AdminMonitoringSummaryResponse } from '@wg-paid/api';
+import type { AdminBackupGroup, AdminBackupSnapshot, AdminCapacityResponse, AdminCapacitySnapshot, AdminCapacityWindow, AdminMonitoringEventsResponse, AdminMonitoringSummaryResponse, AdminPhysicalCapacityDay, AdminPhysicalCapacityPoint, AdminPhysicalCapacitySnapshot, AdminPhysicalCapacityWeek } from '@wg-paid/api';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { AdminApiError, loadMonitoringCapacity, loadMonitoringEvents, loadMonitoringSummary } from '../../lib/adminApi';
 import { MonitoringPanel } from './MonitoringPanel';
@@ -497,4 +497,170 @@ test('refresh uses the same Capacity query, retains a historical snapshot on err
   fireEvent.click(refresh);
   await waitFor(() => expect(view.expired).toHaveBeenCalledOnce());
   expect(screen.queryByRole('region', { name: 'Резервные копии' })).toBeNull();
+});
+
+function physicalPoints(length: 96, pointAt: (index: number) => AdminPhysicalCapacityPoint): AdminPhysicalCapacityDay['points'];
+function physicalPoints(length: 56, pointAt: (index: number) => AdminPhysicalCapacityPoint): AdminPhysicalCapacityWeek['points'];
+function physicalPoints(length: 96 | 56, pointAt: (index: number) => AdminPhysicalCapacityPoint) {
+  return Array.from({ length }, (_, index) => pointAt(index)) as AdminPhysicalCapacityDay['points'] | AdminPhysicalCapacityWeek['points'];
+}
+
+const noPhysicalPoint = { covered_seconds: 0, rx_avg_mbps: null, tx_avg_mbps: null };
+const physicalMetrics = {
+  covered_seconds: 960, p95_minutes: 16,
+  rx_avg_mbps: 23, rx_p95_mbps: 42, rx_peak_mbps: 978,
+  tx_avg_mbps: 0.005, tx_p95_mbps: null, tx_peak_mbps: 500
+};
+const physicalAsOf = Date.parse(timestamp) / 1000;
+const physical: AdminPhysicalCapacitySnapshot = {
+  as_of_epoch: physicalAsOf,
+  mgts: {
+    latest: { end_epoch: physicalAsOf - 120, covered_seconds: 60, rx_avg_mbps: 24, tx_avg_mbps: 0.005, link_mbps: 1000 },
+    day: { ...physicalMetrics, bin_seconds: 900, points: physicalPoints(96, (index) => {
+      if (index === 0 || index === 1) return { covered_seconds: 300, rx_avg_mbps: 10, tx_avg_mbps: 8 };
+      if (index === 95) return { covered_seconds: 360, rx_avg_mbps: 0, tx_avg_mbps: 0.005 };
+      return noPhysicalPoint;
+    }) },
+    week: { ...physicalMetrics, bin_seconds: 10800, points: physicalPoints(56, (index) => (
+      index === 55 ? { covered_seconds: 960, rx_avg_mbps: 12, tx_avg_mbps: 9 } : noPhysicalPoint
+    )) }
+  },
+  beeline: {
+    latest: { end_epoch: physicalAsOf - 60, covered_seconds: 16, rx_avg_mbps: 0, tx_avg_mbps: 9, link_mbps: null },
+    day: {
+      covered_seconds: 0, p95_minutes: 0,
+      rx_avg_mbps: null, rx_p95_mbps: null, rx_peak_mbps: null,
+      tx_avg_mbps: null, tx_p95_mbps: null, tx_peak_mbps: null,
+      bin_seconds: 900, points: physicalPoints(96, () => noPhysicalPoint)
+    },
+    week: { ...physicalMetrics, bin_seconds: 10800, points: physicalPoints(56, (index) => (
+      index === 0 ? { covered_seconds: 960, rx_avg_mbps: 0, tx_avg_mbps: 0 } : noPhysicalPoint
+    )) }
+  }
+};
+const physicalCapacity: AdminCapacityResponse = {
+  ...backupCapacity, snapshot: { ...backupCapacity.snapshot!, physical_links: physical }
+};
+const physicalSection = () => within(screen.getByRole('region', { name: 'Загрузка физических каналов' }));
+const physicalCard = (role: 'МГТС' | 'Билайн') => within(physicalSection().getByRole('article', { name: role }));
+const enableRefresh = () => waitFor(() => expect(screen.getByRole('button', { name: 'Обновить мониторинг' })).toBeEnabled());
+
+test('physical charts use both roles, UTC boundaries, shared directional scale and server aggregates for both periods', async () => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue(physicalCapacity);
+  mount();
+  await physicalSection().findByText(/Снимок \(UTC\)/);
+  const mgts = physicalCard('МГТС');
+  const beeline = physicalCard('Билайн');
+  expect(mgts.getByText('10.10.2026, 11:58')).toHaveAttribute('datetime', '2026-10-10T11:58:00.000Z');
+  expect(mgts.getByText(/раньше снимка/)).toBeVisible();
+  expect(mgts.getByText(/Согласованная скорость/)).toHaveTextContent(/1\s?000 Мбит\/с/);
+  expect(beeline.getByText(/Согласованная скорость/)).toHaveTextContent('Нет данных');
+  expect(beeline.getByText(/Покрытие 16/)).toHaveTextContent('16 / 60 с');
+  expect(beeline.getByText(/Нет наблюдений за период/)).toBeVisible();
+  expect(beeline.getByText(/Покрытие 0 %/)).toBeVisible();
+  expect(beeline.queryByRole('img')).toBeNull();
+  expect(within(mgts.getByRole('row', { name: /^RX/ })).getAllByRole('cell').map((cell) => cell.textContent))
+    .toEqual(['23', '42', '978']);
+  expect(mgts.getByRole('row', { name: /^TX/ })).toHaveTextContent('<0,01Нет данных500');
+  const chart = mgts.getByRole('img');
+  const [rx, tx] = [...chart.querySelectorAll('path')].map((path) => path.getAttribute('d') ?? '');
+  expect(rx).toMatch(/^M5\.208[^,]+,[^ ]+ L15\.625,[^ ]+ M994\.79[^,]+,113$/);
+  expect(tx).toMatch(/^M5\.208[^,]+,[^ ]+ L15\.625,[^ ]+ M994\.79/);
+  expect(chart.querySelectorAll('rect')).toHaveLength(3);
+  expect(chart.querySelectorAll('g > line')).toHaveLength(2);
+  fireEvent.click(mgts.getByText('Значения по интервалам'));
+  expect(mgts.getAllByRole('option')).toHaveLength(96);
+  expect(mgts.getByText('От 10.10.2026, 11:45 до 10.10.2026, 12:00 UTC')).toBeVisible();
+  expect(mgts.getByText('RX 0 · TX <0,01 · Мбит/с')).toBeVisible();
+  fireEvent.change(mgts.getByLabelText('Интервал (UTC)'), { target: { value: '2' } });
+  expect(mgts.getByText('От 09.10.2026, 12:30 до 09.10.2026, 12:45 UTC')).toBeVisible();
+  expect(mgts.getByText('Покрытие 0 / 900 с')).toBeVisible();
+  expect(mgts.getByText('Нет наблюдений')).toBeVisible();
+
+  fireEvent.change(screen.getByLabelText('Период наблюдений'), { target: { value: '168' } });
+  await waitFor(() => expect(loadMonitoringSummary).toHaveBeenLastCalledWith(168, expect.any(AbortSignal)));
+  expect(loadMonitoringCapacity).toHaveBeenCalledOnce();
+  const weekChart = beeline.getByRole('img');
+  expect(weekChart.querySelector('path')).toHaveAttribute('d', expect.stringMatching(/^M8\.928[^,]+,113$/));
+  expect(weekChart.querySelectorAll('g > line')).toHaveLength(2);
+  fireEvent.click(beeline.getByText('Значения по интервалам'));
+  expect(beeline.getAllByRole('option')).toHaveLength(56);
+  expect(beeline.getByText('От 03.10.2026, 12:00 до 03.10.2026, 15:00 UTC')).toBeVisible();
+  expect(beeline.getByText('RX 0 · TX 0 · Мбит/с')).toBeVisible();
+  expect(mgts.getByRole('img').querySelector('path')).toHaveAttribute('d', expect.stringMatching(/M991\.071[^,]+,[^ ]+$/));
+});
+
+test.each([undefined, null])('legacy and nullable physical links show unavailable history (%s)', async (physical_links) => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...physicalCapacity, snapshot: { ...snapshot, physical_links } });
+  mount();
+  expect(await physicalSection().findByText('История физических каналов недоступна.')).toBeVisible();
+  expect(physicalSection().queryByRole('img')).toBeNull();
+});
+
+test('physical history shows loading and errors without cached data', async () => {
+  let finish: (reason: unknown) => void = () => {};
+  vi.mocked(loadMonitoringCapacity).mockImplementationOnce(() => new Promise((_resolve, reject) => { finish = reject; }));
+  mount();
+  expect(await physicalSection().findByText(/Загрузка истории/)).toBeVisible();
+  finish(new AdminApiError(503, 'SYNTHETIC_SECRET'));
+  expect(await physicalSection().findByRole('alert')).toHaveTextContent('Не удалось загрузить историю физических каналов.');
+  expect(physicalSection().queryByText(/SYNTHETIC_SECRET/)).toBeNull();
+  expect(physicalSection().queryByRole('img')).toBeNull();
+});
+
+test.each(['stale', 'unavailable'] as const)('physical history stays historical for outer status %s', async (status) => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...physicalCapacity, status });
+  mount();
+  expect(await physicalSection().findByText(/Показана сохранённая история/)).toBeVisible();
+  expect(await backupPanel().findAllByText('В порядке на момент снимка')).toHaveLength(4);
+});
+
+test('physical history survives a failed refresh, stays out of diagnostic copy and disappears on 401', async () => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue(physicalCapacity);
+  const view = mount();
+  expect(await physicalSection().findByText(/Источник сообщил о неполных данных/)).toBeVisible();
+  const refresh = screen.getByRole('button', { name: 'Обновить мониторинг' });
+  await enableRefresh();
+  fireEvent.click(screen.getByRole('button', { name: 'Скопировать диагностическую сводку' }));
+  await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+  expect(writeText.mock.calls[0]![0]).toBe(diagnosticSummary({ window: 24, summary, events, capacity: backupCapacity }));
+  vi.mocked(loadMonitoringCapacity).mockRejectedValueOnce(new AdminApiError(503, 'synthetic'));
+  fireEvent.click(refresh);
+  expect(await physicalSection().findByText(/Показаны данные предыдущего запроса/)).toBeVisible();
+  expect(physicalCard('МГТС').getByRole('img')).toBeVisible();
+  expect(loadMonitoringCapacity).toHaveBeenCalledTimes(2);
+  expect(await backupPanel().findByText(/Показаны сохранённые наблюдения/)).toBeVisible();
+  await enableRefresh();
+  vi.mocked(loadMonitoringCapacity).mockRejectedValueOnce(new AdminApiError(401, 'synthetic'));
+  fireEvent.click(refresh);
+  await waitFor(() => expect(view.expired).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('region', { name: 'Загрузка физических каналов' })).toBeNull();
+});
+
+test('malformed dates, rates and unrecognized data never display as physical observations', async () => {
+  const unknown = 'SYNTHETIC_RAW_FIELD';
+  const mgts = structuredClone(physical.mgts);
+  const beeline = structuredClone(physical.beeline);
+  mgts.day.points[2] = { covered_seconds: 300, rx_avg_mbps: -4, tx_avg_mbps: Number.NaN };
+  mgts.day.rx_peak_mbps = Number.POSITIVE_INFINITY;
+  mgts.latest!.link_mbps = -1000;
+  beeline.latest!.end_epoch = Number.MAX_SAFE_INTEGER;
+  const malformed = {
+    ...physicalCapacity,
+    snapshot: { ...physicalCapacity.snapshot!, physical_links: { ...physical, mgts, beeline, unknown } }
+  };
+  vi.mocked(loadMonitoringCapacity).mockResolvedValueOnce(malformed);
+  mount();
+  expect(await physicalSection().findByText(/Снимок \(UTC\)/)).toBeVisible();
+  expect(physicalCard('Билайн').getByText('Нет данных о последней минуте.')).toBeVisible();
+  expect(physicalCard('МГТС').getByText(/Согласованная скорость/)).toHaveTextContent('Нет данных');
+  expect(physicalCard('МГТС').getByRole('row', { name: /^RX/ })).toHaveTextContent('Нет данных');
+  expect(physicalCard('МГТС').getByRole('img').innerHTML).not.toMatch(/NaN|Infinity|-4/);
+  expect(physicalSection().queryByText(unknown)).toBeNull();
+  await enableRefresh();
+  vi.mocked(loadMonitoringCapacity).mockResolvedValueOnce({
+    ...malformed, snapshot: { ...malformed.snapshot, physical_links: { ...physical, as_of_epoch: Number.MAX_SAFE_INTEGER } }
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Обновить мониторинг' }));
+  expect(await physicalSection().findByText('История физических каналов недоступна.')).toBeVisible();
 });

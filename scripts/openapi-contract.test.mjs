@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('db9c537acd302a1af21447b4b450ca2613bdbbc790c20bb5376d5e33da20e2d5');
+      .toBe('afecc2fd3f96ede76887e6893511cc80430e048adf39e39b42a0ce4f1a5b6294');
     expect(Object.keys(document.paths)).toHaveLength(93);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 144 });
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 150 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -360,8 +360,46 @@ test('L9A adds exactly the two campaign quantity properties and the response req
   expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
 });
 
-function restoreL9BContract(current) {
+function restoreDr2e3LiveContract(current) {
   const schemas = current.components.schemas;
+  delete schemas.AdminCapacitySnapshot.properties.physical_links;
+  for (const suffix of ['Day', 'Latest', 'Link', 'Point', 'Snapshot', 'Week']) {
+    delete schemas[`AdminPhysicalCapacity${suffix}`];
+  }
+  return current;
+}
+
+test('CM1E adds only optional nullable physical links and their six schemas to DR2E3 R02', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  const current = parseJsonForCanonicalization(source);
+  const snapshot = current.components.schemas.AdminCapacitySnapshot;
+  expect(snapshot.required).not.toContain('physical_links');
+  expect(snapshot.properties.physical_links).toEqual({
+    anyOf: [{ $ref: '#/components/schemas/AdminPhysicalCapacitySnapshot' }, { type: 'null' }]
+  });
+  const schemas = JSON.parse(source).components.schemas;
+  for (const [name, seconds, count] of [['Day', 900, 96], ['Week', 10800, 56]]) {
+    const { bin_seconds: bin, points } = schemas[`AdminPhysicalCapacity${name}`].properties;
+    expect(bin.const).toBe(seconds);
+    expect(points).toMatchObject({ minItems: count, maxItems: count, items: { $ref: '#/components/schemas/AdminPhysicalCapacityPoint' } });
+  }
+  expect(fingerprintOpenApi(restoreDr2e3LiveContract(current)))
+    .toBe('3e450577575d2ebe27af44d27a6cf81e4fa47ac705adb35f4dad79568230af48');
+});
+
+function restoreDr2e3FrontendPin(current) {
+  const { AdminCapacitySnapshot, AdminBackupStorage } = restoreDr2e3LiveContract(current).components.schemas;
+  AdminCapacitySnapshot.properties.backups.default = null;
+  for (const field of ['luks_free_pct', 'usb_free_pct']) {
+    Object.assign(AdminBackupStorage.properties[field].anyOf[0], { minimum: 0, maximum: 100 });
+  }
+  expect(fingerprintOpenApi(current))
+    .toBe('19c34cb6ec1940653af87824cbe4ad49dde2d1b3a91e14e49807ae7b90c69158');
+  return current;
+}
+
+function restoreL9BContract(current) {
+  const schemas = restoreDr2e3FrontendPin(current).components.schemas;
   const snapshot = schemas.AdminCapacitySnapshot;
   delete snapshot.properties.backups;
   for (const name of ['AdminBackupGroup', 'AdminBackupGroups', 'AdminBackupSmart', 'AdminBackupSnapshot', 'AdminBackupStorage']) {
@@ -373,7 +411,7 @@ function restoreL9BContract(current) {
 test('DR2E3 adds only an optional nullable backup snapshot and its five schemas', async () => {
   const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
   const current = parseJsonForCanonicalization(source);
-  const snapshot = current.components.schemas.AdminCapacitySnapshot;
+  const snapshot = restoreDr2e3FrontendPin(current).components.schemas.AdminCapacitySnapshot;
   expect(snapshot.required).not.toContain('backups');
   expect(snapshot.properties.backups).toEqual({
     anyOf: [{ $ref: '#/components/schemas/AdminBackupSnapshot' }, { type: 'null' }],

@@ -503,8 +503,8 @@
           "luks_free_pct": {
             "anyOf": [
               {
-                "maximum": 100,
-                "minimum": 0,
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -548,8 +548,8 @@
           "usb_free_pct": {
             "anyOf": [
               {
-                "maximum": 100,
-                "minimum": 0,
+                "maximum": 100.0,
+                "minimum": 0.0,
                 "type": "number"
               },
               {
@@ -1044,8 +1044,7 @@
               {
                 "type": "null"
               }
-            ],
-            "default": null
+            ]
           },
           "generated_at_utc": {
             "format": "date-time",
@@ -1064,6 +1063,16 @@
           },
           "node": {
             "$ref": "#/components/schemas/AdminCapacityNode"
+          },
+          "physical_links": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminPhysicalCapacitySnapshot"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "schema": {
             "const": "wg-capacity-delivery-v1",
@@ -2425,6 +2434,397 @@
           "event_observations"
         ],
         "title": "AdminMonitoringSummaryResponse",
+        "type": "object"
+      },
+      "AdminPhysicalCapacityDay": {
+        "additionalProperties": false,
+        "properties": {
+          "bin_seconds": {
+            "const": 900,
+            "title": "Bin Seconds",
+            "type": "integer"
+          },
+          "covered_seconds": {
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Covered Seconds",
+            "type": "number"
+          },
+          "p95_minutes": {
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "P95 Minutes",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPhysicalCapacityPoint"
+            },
+            "maxItems": 96,
+            "minItems": 96,
+            "title": "Points",
+            "type": "array"
+          },
+          "rx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Avg Mbps"
+          },
+          "rx_p95_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx P95 Mbps"
+          },
+          "rx_peak_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Peak Mbps"
+          },
+          "tx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Avg Mbps"
+          },
+          "tx_p95_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx P95 Mbps"
+          },
+          "tx_peak_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Peak Mbps"
+          }
+        },
+        "required": [
+          "covered_seconds",
+          "p95_minutes",
+          "rx_avg_mbps",
+          "tx_avg_mbps",
+          "rx_p95_mbps",
+          "tx_p95_mbps",
+          "rx_peak_mbps",
+          "tx_peak_mbps",
+          "bin_seconds",
+          "points"
+        ],
+        "title": "AdminPhysicalCapacityDay",
+        "type": "object"
+      },
+      "AdminPhysicalCapacityLatest": {
+        "additionalProperties": false,
+        "properties": {
+          "covered_seconds": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 60.0,
+            "title": "Covered Seconds",
+            "type": "number"
+          },
+          "end_epoch": {
+            "minimum": 0.0,
+            "title": "End Epoch",
+            "type": "integer"
+          },
+          "link_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Mbps"
+          },
+          "rx_avg_mbps": {
+            "maximum": 1100000.0,
+            "minimum": 0.0,
+            "title": "Rx Avg Mbps",
+            "type": "number"
+          },
+          "tx_avg_mbps": {
+            "maximum": 1100000.0,
+            "minimum": 0.0,
+            "title": "Tx Avg Mbps",
+            "type": "number"
+          }
+        },
+        "required": [
+          "end_epoch",
+          "covered_seconds",
+          "rx_avg_mbps",
+          "tx_avg_mbps",
+          "link_mbps"
+        ],
+        "title": "AdminPhysicalCapacityLatest",
+        "type": "object"
+      },
+      "AdminPhysicalCapacityLink": {
+        "additionalProperties": false,
+        "properties": {
+          "day": {
+            "$ref": "#/components/schemas/AdminPhysicalCapacityDay"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminPhysicalCapacityLatest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "week": {
+            "$ref": "#/components/schemas/AdminPhysicalCapacityWeek"
+          }
+        },
+        "required": [
+          "latest",
+          "day",
+          "week"
+        ],
+        "title": "AdminPhysicalCapacityLink",
+        "type": "object"
+      },
+      "AdminPhysicalCapacityPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "covered_seconds": {
+            "maximum": 10800.0,
+            "minimum": 0.0,
+            "title": "Covered Seconds",
+            "type": "number"
+          },
+          "rx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Avg Mbps"
+          },
+          "tx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Avg Mbps"
+          }
+        },
+        "required": [
+          "covered_seconds",
+          "rx_avg_mbps",
+          "tx_avg_mbps"
+        ],
+        "title": "AdminPhysicalCapacityPoint",
+        "type": "object"
+      },
+      "AdminPhysicalCapacitySnapshot": {
+        "additionalProperties": false,
+        "properties": {
+          "as_of_epoch": {
+            "minimum": 0.0,
+            "title": "As Of Epoch",
+            "type": "integer"
+          },
+          "beeline": {
+            "$ref": "#/components/schemas/AdminPhysicalCapacityLink"
+          },
+          "mgts": {
+            "$ref": "#/components/schemas/AdminPhysicalCapacityLink"
+          }
+        },
+        "required": [
+          "as_of_epoch",
+          "mgts",
+          "beeline"
+        ],
+        "title": "AdminPhysicalCapacitySnapshot",
+        "type": "object"
+      },
+      "AdminPhysicalCapacityWeek": {
+        "additionalProperties": false,
+        "properties": {
+          "bin_seconds": {
+            "const": 10800,
+            "title": "Bin Seconds",
+            "type": "integer"
+          },
+          "covered_seconds": {
+            "maximum": 604800.0,
+            "minimum": 0.0,
+            "title": "Covered Seconds",
+            "type": "number"
+          },
+          "p95_minutes": {
+            "maximum": 10080.0,
+            "minimum": 0.0,
+            "title": "P95 Minutes",
+            "type": "integer"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/AdminPhysicalCapacityPoint"
+            },
+            "maxItems": 56,
+            "minItems": 56,
+            "title": "Points",
+            "type": "array"
+          },
+          "rx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Avg Mbps"
+          },
+          "rx_p95_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx P95 Mbps"
+          },
+          "rx_peak_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Peak Mbps"
+          },
+          "tx_avg_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Avg Mbps"
+          },
+          "tx_p95_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx P95 Mbps"
+          },
+          "tx_peak_mbps": {
+            "anyOf": [
+              {
+                "maximum": 1100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Peak Mbps"
+          }
+        },
+        "required": [
+          "covered_seconds",
+          "p95_minutes",
+          "rx_avg_mbps",
+          "tx_avg_mbps",
+          "rx_p95_mbps",
+          "tx_p95_mbps",
+          "rx_peak_mbps",
+          "tx_peak_mbps",
+          "bin_seconds",
+          "points"
+        ],
+        "title": "AdminPhysicalCapacityWeek",
         "type": "object"
       },
       "AdminPlanSummary": {
