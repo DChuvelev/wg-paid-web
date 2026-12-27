@@ -160,6 +160,120 @@ export type ActorEvent = {
 };
 
 /**
+ * AdminBackupGroup
+ */
+export type AdminBackupGroup = {
+    /**
+     * Last Attempt Utc
+     */
+    last_attempt_utc: string | null;
+    /**
+     * Last Failure Utc
+     */
+    last_failure_utc: string | null;
+    /**
+     * Last Result
+     */
+    last_result: 'success' | 'failure' | 'deferred' | 'unknown';
+    /**
+     * Last Success Utc
+     */
+    last_success_utc: string | null;
+    /**
+     * Max Age Seconds
+     */
+    max_age_seconds: number;
+    /**
+     * Status
+     */
+    status: 'ok' | 'failed' | 'stale' | 'missing' | 'inactive' | 'not_active' | 'unknown';
+};
+
+/**
+ * AdminBackupGroups
+ */
+export type AdminBackupGroups = {
+    dr2a: AdminBackupGroup;
+    dr2b: AdminBackupGroup;
+    dr2c_daily: AdminBackupGroup;
+    dr2c_weekly: AdminBackupGroup;
+    dr2d: AdminBackupGroup;
+};
+
+/**
+ * AdminBackupSmart
+ */
+export type AdminBackupSmart = {
+    /**
+     * Crc Errors
+     */
+    crc_errors: number | null;
+    /**
+     * Offline Uncorrectable
+     */
+    offline_uncorrectable: number | null;
+    /**
+     * Passed
+     */
+    passed: boolean;
+    /**
+     * Pending
+     */
+    pending: number | null;
+    /**
+     * Reallocated
+     */
+    reallocated: number | null;
+    /**
+     * Reallocation Events
+     */
+    reallocation_events: number | null;
+    /**
+     * Reported Uncorrectable
+     */
+    reported_uncorrectable: number | null;
+};
+
+/**
+ * AdminBackupSnapshot
+ */
+export type AdminBackupSnapshot = {
+    groups: AdminBackupGroups;
+    /**
+     * Last Restore Utc
+     */
+    last_restore_utc: string | null;
+    storage: AdminBackupStorage;
+};
+
+/**
+ * AdminBackupStorage
+ */
+export type AdminBackupStorage = {
+    /**
+     * Luks Free Pct
+     */
+    luks_free_pct: number | null;
+    /**
+     * Luks Sample Utc
+     */
+    luks_sample_utc: string | null;
+    smart: AdminBackupSmart | null;
+    /**
+     * Status
+     */
+    status: 'ok' | 'warning' | 'failed' | 'unknown';
+    /**
+     * Usb Free Pct
+     */
+    usb_free_pct: number | null;
+    /**
+     * Usb Identity
+     */
+    usb_identity: 'ok' | 'wrong_identity' | 'unavailable';
+};
+
+/**
  * AdminBulkInviteCreateRequest
  */
 export type AdminBulkInviteCreateRequest = {
@@ -383,6 +497,7 @@ export type AdminCapacityResponse = {
  * AdminCapacitySnapshot
  */
 export type AdminCapacitySnapshot = {
+    backups?: AdminBackupSnapshot | null;
     /**
      * Generated At Utc
      */

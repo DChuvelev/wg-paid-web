@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { AdminApiError, isUnauthorized, loadMonitoringCapacity, loadMonitoringEvents, loadMonitoringSummary } from '../../lib/adminApi';
+import { BackupView } from './BackupView';
 import { CapacityView } from './CapacityView';
 import { DiagnosticsPanel } from './DiagnosticsPanel';
 import { SummaryView } from './SummaryView';
@@ -52,6 +53,7 @@ export function MonitoringPanel({ onSessionExpired }: { onSessionExpired: () => 
       <button type="button" className={adminStyles.secondaryButton} disabled={fetching} onClick={() => { void copy(); }}>Скопировать диагностическую сводку</button>
     </div>
     {copyFeedback ? <p role="status">{copyFeedback}</p> : null}
+    <BackupView data={capacity.data} isLoading={capacity.isLoading} isError={capacity.isError} />
     {summary.isLoading ? <p role="status">Загрузка сводки…</p> : null}
     {summary.isError ? <p role="alert">Сводка: {endpointError(summary.error)}</p> : null}
     {summary.isError && summary.data ? <p className={styles.note}>Сводка. {savedDataNote}</p> : null}

@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
-import type { AdminCapacityResponse, AdminCapacitySnapshot, AdminCapacityWindow, AdminMonitoringEventsResponse, AdminMonitoringSummaryResponse } from '@wg-paid/api';
+import type { AdminBackupGroup, AdminBackupSnapshot, AdminCapacityResponse, AdminCapacitySnapshot, AdminCapacityWindow, AdminMonitoringEventsResponse, AdminMonitoringSummaryResponse } from '@wg-paid/api';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { AdminApiError, loadMonitoringCapacity, loadMonitoringEvents, loadMonitoringSummary } from '../../lib/adminApi';
 import { MonitoringPanel } from './MonitoringPanel';
@@ -338,4 +338,163 @@ test('mobile tables remain bounded and keyboard-scrollable at existing breakpoin
   expect(css).toContain('@media (max-width: 760px)');
   expect(css).toContain('overflow-x: auto');
   expect(css).toContain('minmax(0, 1fr)');
+});
+
+const lastSuccess = '2026-10-10T10:30:00Z';
+const healthyGroup: AdminBackupGroup = {
+  status: 'ok', last_success_utc: lastSuccess, last_attempt_utc: lastSuccess, last_failure_utc: null,
+  last_result: 'success', max_age_seconds: 7200
+};
+const plannedGroup: AdminBackupGroup = {
+  status: 'not_active', last_success_utc: null, last_attempt_utc: null, last_failure_utc: null,
+  last_result: 'unknown', max_age_seconds: 129600
+};
+const backupSnapshot: AdminBackupSnapshot = {
+  groups: {
+    dr2a: healthyGroup,
+    dr2b: { ...healthyGroup, last_failure_utc: '2026-10-10T02:00:00Z', max_age_seconds: 64800 },
+    dr2c_daily: plannedGroup,
+    dr2c_weekly: { ...plannedGroup, max_age_seconds: 777600 },
+    dr2d: { ...healthyGroup, max_age_seconds: 129600 }
+  },
+  storage: { status: 'ok', usb_identity: 'ok', usb_free_pct: 43.27, luks_free_pct: null, luks_sample_utc: null, smart: null },
+  last_restore_utc: null
+};
+const backupCapacity: AdminCapacityResponse = {
+  ...capacity, status: 'available', generated_at_utc: '2026-10-10T12:15:00Z',
+  snapshot_at_utc: timestamp, age_seconds: 900, snapshot: { ...snapshot, backups: backupSnapshot }
+};
+const backupPanel = () => within(screen.getByRole('region', { name: 'Резервные копии' }));
+const backupRegion = (name: string | RegExp) => within(backupPanel().getByRole('region', { name }));
+const field = (region: ReturnType<typeof within>, name: string) => region.getByText(name).nextElementSibling;
+
+test('shows observed backup dates, ages and backend thresholds; a previous failure and intentionally disabled groups do not alert', async () => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, status: 'partial' });
+  mount();
+  await backupPanel().findByText(/Снимок \(UTC\)/);
+  expect(backupPanel().getByText(/содержит частичные данные/)).toBeVisible();
+  expect(backupPanel().getAllByText('В порядке')).toHaveLength(4);
+  expect(backupPanel().getAllByText('Ещё не включено')).toHaveLength(2);
+  expect(backupPanel().queryByRole('alert')).toBeNull();
+  const postgres = backupRegion(/PostgreSQL/);
+  expect(field(postgres, 'Последняя успешная копия')).toHaveTextContent(lastSuccess);
+  expect(field(postgres, 'Возраст на момент снимка')).toHaveTextContent(/^1 ч 30 мин$/);
+  expect(field(postgres, 'Допустимый возраст')).toHaveTextContent(/^2 ч$/);
+  const settings = backupRegion(/Секреты и настройки/);
+  expect(field(settings, 'Последняя ошибка')).toHaveTextContent('2026-10-10T02:00:00Z');
+  expect(field(settings, 'Допустимый возраст')).toHaveTextContent(/^18 ч$/);
+  expect(field(backupRegion(/еженедельные/), 'Допустимый возраст')).toHaveTextContent(/^9 д$/);
+  expect(field(backupRegion(/ежедневные/), 'Последняя успешная копия')).toHaveTextContent('Нет данных');
+  expect(field(backupRegion(/Хранилище/), 'Свободно на USB')).toHaveTextContent('43.27 %');
+  expect(field(backupRegion(/Хранилище/), 'SMART')).toHaveTextContent('Нет данных');
+  expect(backupPanel().getByText('Нет замера / контейнер закрыт или недоступен')).toBeVisible();
+  expect(backupPanel().queryByText('Замер LUKS')).toBeNull();
+  expect(backupPanel().getByText('Проверочное восстановление ещё не подтверждено')).toBeVisible();
+});
+
+test('summarizes active failures and storage warnings while keeping a deferred attempt neutral', async () => {
+  const groups = {
+    ...backupSnapshot.groups,
+    dr2a: { ...healthyGroup, status: 'failed', last_result: 'failure', last_attempt_utc: timestamp, last_failure_utc: timestamp },
+    dr2b: { ...healthyGroup, status: 'stale', last_result: 'deferred', last_attempt_utc: timestamp },
+    dr2c_daily: { ...plannedGroup, status: 'missing' },
+    dr2d: { ...healthyGroup, status: 'inactive' }
+  } as const;
+  const smart = { passed: false, reallocated: 0, reported_uncorrectable: null, reallocation_events: 2,
+    pending: 0, offline_uncorrectable: null, crc_errors: 11 };
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, snapshot: { ...snapshot,
+    backups: { groups, last_restore_utc: '2026-10-08T06:00:00Z',
+      storage: { status: 'warning', usb_identity: 'wrong_identity', usb_free_pct: 0, luks_free_pct: 32.6,
+        luks_sample_utc: lastSuccess, smart } }
+  } });
+  mount();
+  const alert = await backupPanel().findByRole('alert');
+  for (const text of ['PostgreSQL (DR2A) — Ошибка', 'Просрочено', 'Нет успешной копии', 'Расписание неактивно',
+    'Хранилище — Предупреждение', 'USB — неверный диск', 'SMART — проверка не пройдена']) {
+    expect(alert).toHaveTextContent(text);
+  }
+  expect(alert).not.toHaveTextContent(/еженедельные|Отложено/);
+  const settings = backupRegion(/Секреты и настройки/);
+  expect(field(settings, 'Последний результат')).toHaveTextContent('Отложено');
+  expect(field(settings, 'Наблюдение результата')).toHaveTextContent(timestamp);
+  expect(field(settings, 'Возраст на момент снимка')).toHaveTextContent(/^1 ч 30 мин$/);
+  const storage = backupRegion(/Хранилище/);
+  expect(field(storage, 'Идентификация USB')).toHaveClass(/backupBadText/);
+  expect(field(storage, 'SMART')).toHaveClass(/backupBadText/);
+  expect(field(storage, 'Свободно на USB')).toHaveTextContent(/^0 %$/);
+  expect(field(storage, 'Свободно в LUKS')).toHaveTextContent('32.6 %');
+  expect(field(storage, 'Замер LUKS')).toHaveTextContent(lastSuccess);
+  fireEvent.click(storage.getByText('Счётчики SMART'));
+  expect(field(storage, 'Переназначенные секторы')).toHaveTextContent(/^0$/);
+  expect(field(storage, 'Зарегистрированные неисправимые ошибки')).toHaveTextContent('Нет данных');
+  expect(field(storage, 'Ошибки CRC')).toHaveTextContent('11');
+  expect(backupPanel().getByText(/Проверочное восстановление:.*2026-10-08/)).toHaveTextContent(/2 д 6 ч$/);
+});
+
+test('allows SMART passed despite historical counters; null percentages remain absent and untrusted strings are hidden', async () => {
+  const raw = 'token=synthetic-secret';
+  const unavailableGroup = { ...healthyGroup, status: raw, last_attempt_utc: raw, last_result: raw } as unknown as AdminBackupGroup;
+  const absentStatus = { last_success_utc: null, last_result: 'deferred' } as AdminBackupGroup;
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, snapshot: { ...snapshot, backups: {
+    ...backupSnapshot,
+    groups: { ...backupSnapshot.groups, dr2a: unavailableGroup, dr2b: absentStatus,
+      dr2c_daily: { ...plannedGroup, status: 'unknown' },
+      dr2d: { ...healthyGroup, last_success_utc: '2026-09-31T12:00:00Z' } },
+    storage: { ...backupSnapshot.storage, usb_identity: 'unavailable', usb_free_pct: null,
+      smart: { passed: true, reallocated: null, reported_uncorrectable: null, reallocation_events: null,
+        pending: null, offline_uncorrectable: null, crc_errors: 20 } }
+  } } });
+  mount();
+  await backupPanel().findByText('Проверка пройдена');
+  expect(backupPanel().queryByRole('alert')).toBeNull();
+  expect(backupPanel().getAllByText('В порядке')).toHaveLength(1);
+  expect(field(backupRegion(/Хранилище/), 'Свободно на USB')).toHaveTextContent('Нет данных');
+  expect(field(backupRegion(/Хранилище/), 'Идентификация USB')).toHaveTextContent('Недоступен');
+  expect(field(backupRegion(/PostgreSQL/), 'Наблюдение результата')).toHaveTextContent('Нет данных');
+  expect(field(backupRegion(/Конфигурация Proxmox/), 'Возраст на момент снимка')).toHaveTextContent('Нет данных');
+  expect(screen.queryByText(raw)).toBeNull();
+});
+
+test.each([snapshot, { ...snapshot, backups: null }, null])('shows no backup data for legacy, nullable or absent snapshots', async (value) => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, snapshot: value, status: value ? 'available' : 'unavailable' });
+  mount();
+  expect(await backupPanel().findByText('Нет данных о резервных копиях.')).toBeVisible();
+  expect(backupPanel().queryByText('В порядке')).toBeNull();
+  expect(backupPanel().queryByRole('alert')).toBeNull();
+});
+
+test.each([
+  ['stale', /Снимок устарел/],
+  ['unavailable', /Текущий снимок недоступен/]
+] as const)('shows historical results without a green badge for outer status %s', async (status, note) => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, status });
+  mount();
+  expect(await backupPanel().findByText(note)).toBeVisible();
+  expect(backupPanel().queryByText('В порядке')).toBeNull();
+  expect(backupPanel().getAllByText('В порядке на момент снимка')).toHaveLength(4);
+});
+
+test('refresh uses the same Capacity query, retains a historical snapshot on error, preserves diagnostic copy and expires on 401', async () => {
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue(backupCapacity);
+  const view = mount();
+  await backupPanel().findByText(/Снимок/);
+  const refresh = screen.getByRole('button', { name: 'Обновить мониторинг' });
+  await waitFor(() => expect(refresh).toBeEnabled());
+  const copy = screen.getByRole('button', { name: 'Скопировать диагностическую сводку' });
+  fireEvent.click(copy);
+  await waitFor(() => expect(writeText).toHaveBeenCalledOnce());
+  expect(writeText.mock.calls[0]![0]).toBe(diagnosticSummary({ window: 24, summary, events, capacity: {
+    ...backupCapacity, snapshot
+  } }));
+  vi.mocked(loadMonitoringCapacity).mockRejectedValueOnce(new AdminApiError(503, 'token=synthetic-secret'));
+  fireEvent.click(refresh);
+  expect(await backupPanel().findByText(/Показаны сохранённые наблюдения/)).toBeVisible();
+  expect(backupPanel().queryByText('В порядке')).toBeNull();
+  expect(backupPanel().getAllByText('В порядке на момент снимка')).toHaveLength(4);
+  expect(loadMonitoringCapacity).toHaveBeenCalledTimes(2);
+  expect(loadMonitoringCapacity).toHaveBeenLastCalledWith(expect.any(AbortSignal));
+  vi.mocked(loadMonitoringCapacity).mockRejectedValueOnce(new AdminApiError(401, 'token=synthetic-secret'));
+  fireEvent.click(refresh);
+  await waitFor(() => expect(view.expired).toHaveBeenCalledOnce());
+  expect(screen.queryByRole('region', { name: 'Резервные копии' })).toBeNull();
 });

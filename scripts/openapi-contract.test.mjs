@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('86a36a7e67eff8853a5940eae097f08cde79b046334ffcf2a52f2bb36e0b8cb1');
+      .toBe('db9c537acd302a1af21447b4b450ca2613bdbbc790c20bb5376d5e33da20e2d5');
     expect(Object.keys(document.paths)).toHaveLength(93);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 139 });
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 144 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -360,8 +360,31 @@ test('L9A adds exactly the two campaign quantity properties and the response req
   expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
 });
 
-function restoreL9AContract(current) {
+function restoreL9BContract(current) {
   const schemas = current.components.schemas;
+  const snapshot = schemas.AdminCapacitySnapshot;
+  delete snapshot.properties.backups;
+  for (const name of ['AdminBackupGroup', 'AdminBackupGroups', 'AdminBackupSmart', 'AdminBackupSnapshot', 'AdminBackupStorage']) {
+    delete schemas[name];
+  }
+  return current;
+}
+
+test('DR2E3 adds only an optional nullable backup snapshot and its five schemas', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  const current = parseJsonForCanonicalization(source);
+  const snapshot = current.components.schemas.AdminCapacitySnapshot;
+  expect(snapshot.required).not.toContain('backups');
+  expect(snapshot.properties.backups).toEqual({
+    anyOf: [{ $ref: '#/components/schemas/AdminBackupSnapshot' }, { type: 'null' }],
+    default: null
+  });
+  expect(fingerprintOpenApi(restoreL9BContract(current)))
+    .toBe('9293e5a7176aaf1fb334b121f744c4e73df32170f99bbad25a712cd8d1aec309');
+});
+
+function restoreL9AContract(current) {
+  const schemas = restoreL9BContract(current).components.schemas;
   const get = current.paths['/v2/account/referrals'].get;
   const response = get.responses['200'].content['application/json'];
   const { anyOf: [legacyArray], title } = response.schema;

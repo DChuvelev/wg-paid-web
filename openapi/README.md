@@ -71,7 +71,7 @@ tree `b612465d7ffec436230b57657ee29cf4b9216a10`, migration `0028_bulk_trial_quan
 
 ## L9B Access own invitation history
 
-The current input is the verbatim offline `openapi-target.json` supplied in
+The L9B input is the verbatim offline `openapi-target.json` supplied in
 `L9B_CODEX_FRONTEND_HANDOFF.zip`. Its canonical hash was confirmed by
 `STEP_050M07P29L9B_R01_VM121_OWN_INVITATION_HISTORY` (PASS, RC=0).
 VM121 source `3d8cf6cf92da4a12b89fa38789047dda149d9399`, tree
@@ -84,3 +84,16 @@ VM121 source `3d8cf6cf92da4a12b89fa38789047dda149d9399`, tree
   paginated mode using `ReferralInviteHistoryPage`, `ReferralInviteHistoryItem`,
   and `ReferralInviteOutcome`. All other operations and existing schemas match L9A.
   The Billing and broadcasts inputs and generated bindings match L9A byte for byte.
+
+## DR2E3 Admin backup monitoring
+
+The current input is the source-derived candidate supplied in
+`DR2E3_CODEX_TASK_INPUT.zip`. It extends L9B with optional nullable
+`AdminCapacitySnapshot.backups` and five `AdminBackup*` schemas from VM121
+`ad4a1b29edfcfc011647d375e7aa557bb536be87`. The remaining document is
+canonically identical to the L9B input. The candidate awaits comparison with
+the live contract at the deployment gate.
+
+- OpenAPI 3.1.0, 93 paths, 104 operations, 144 schemas
+- Raw SHA-256 `db9c537acd302a1af21447b4b450ca2613bdbbc790c20bb5376d5e33da20e2d5`
+- Canonical SHA-256 `19c34cb6ec1940653af87824cbe4ad49dde2d1b3a91e14e49807ae7b90c69158`
