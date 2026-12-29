@@ -108,6 +108,8 @@ match that R02 reference. The candidate was generated offline from accepted
 VM121 models. A separate live comparison is required for release.
 
 - OpenAPI 3.1.0, 93 paths, 104 operations, 150 schemas
-- Raw SHA-256 `afecc2fd3f96ede76887e6893511cc80430e048adf39e39b42a0ce4f1a5b6294`
-- Canonical SHA-256 `f98d535afc4f8c9e1e808c2bd6db3f9b363e18f85b6787171ff9d437752459e1`
+- Raw SHA-256 `20e2f7d38078d9622f618736d97206d5c77c49ad6438714600ab65a7c89604ff`
+- Canonical SHA-256 `ca1231144db355d20aab321f587135f38e12cf01d0d9bcff47bc7c8b1386cf89`
 - DR2E3 R02 live-equivalent canonical SHA-256 `3e450577575d2ebe27af44d27a6cf81e4fa47ac705adb35f4dad79568230af48`
+
+The SMART 196 extension adds optional `AdminBackupSmart.attribute_196` to carry normalized SMART value, worst, threshold and status. The legacy `reallocation_events` wire value remains raw SMART 196.

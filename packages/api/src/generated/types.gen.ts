@@ -232,6 +232,29 @@ export type AdminBackupSmart = {
      * Reported Uncorrectable
      */
     reported_uncorrectable: number | null;
+    attribute_196?: AdminBackupSmart196 | null;
+};
+
+/**
+ * AdminBackupSmart196
+ */
+export type AdminBackupSmart196 = {
+    /**
+     * Value
+     */
+    value: number | null;
+    /**
+     * Worst
+     */
+    worst: number | null;
+    /**
+     * Threshold
+     */
+    threshold: number | null;
+    /**
+     * Status
+     */
+    status: 'ok' | 'failing_now' | 'failed_in_past' | 'unknown';
 };
 
 /**

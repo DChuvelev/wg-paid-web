@@ -431,6 +431,30 @@ test('summarizes active failures and storage warnings while keeping a deferred a
   expect(backupPanel().getByText(/Проверочное восстановление:.*2026-10-08/)).toHaveTextContent(/2 д 6 ч$/);
 });
 
+test.each([false, true])('renders SMART 196 as raw telemetry with optional normalized data (%s)', async (withDetails) => {
+  const smart = { passed: true, reallocated: 0, reported_uncorrectable: 0, reallocation_events: 236854561472522,
+    pending: 0, offline_uncorrectable: 0, crc_errors: 0, ...(withDetails ? {
+      attribute_196: { value: 100, worst: 100, threshold: 30, status: 'ok' as const }
+    } : {}) };
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({ ...backupCapacity, snapshot: { ...snapshot, backups: {
+    ...backupSnapshot, storage: { ...backupSnapshot.storage, status: 'ok', smart }
+  } } });
+  mount();
+  const storage = within(await backupPanel().findByRole('region', { name: /Хранилище/ }));
+  fireEvent.click(storage.getByText('Счётчики SMART'));
+  expect(field(storage, 'SMART 196 (raw)')).toHaveTextContent(/^236854561472522$/);
+  expect(storage.queryByText('События переназначения')).toBeNull();
+  expect(backupPanel().queryByRole('alert')).toBeNull();
+  if (withDetails) {
+    expect(field(storage, 'SMART 196 — значение')).toHaveTextContent(/^100$/);
+    expect(field(storage, 'SMART 196 — худшее значение')).toHaveTextContent(/^100$/);
+    expect(field(storage, 'SMART 196 — порог')).toHaveTextContent(/^30$/);
+    expect(field(storage, 'SMART 196 — статус')).toHaveTextContent('В норме');
+  } else {
+    expect(storage.queryByText('SMART 196 — значение')).toBeNull();
+  }
+});
+
 test('allows SMART passed despite historical counters; null percentages remain absent and untrusted strings are hidden', async () => {
   const raw = 'token=synthetic-secret';
   const unavailableGroup = { ...healthyGroup, status: raw, last_attempt_utc: raw, last_result: raw } as unknown as AdminBackupGroup;

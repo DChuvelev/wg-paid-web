@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('afecc2fd3f96ede76887e6893511cc80430e048adf39e39b42a0ce4f1a5b6294');
+      .toBe('20e2f7d38078d9622f618736d97206d5c77c49ad6438714600ab65a7c89604ff');
     expect(Object.keys(document.paths)).toHaveLength(93);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 150 });
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 151 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -360,8 +360,28 @@ test('L9A adds exactly the two campaign quantity properties and the response req
   expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
 });
 
-function restoreDr2e3LiveContract(current) {
+function restoreCm1eContract(current) {
   const schemas = current.components.schemas;
+  delete schemas.AdminBackupSmart.properties.attribute_196;
+  delete schemas.AdminBackupSmart196;
+  return current;
+}
+
+test('SMART 196 adds only optional detail to the existing backup SMART contract', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  const current = parseJsonForCanonicalization(source);
+  const { AdminBackupSmart, AdminBackupSmart196 } = current.components.schemas;
+  expect(AdminBackupSmart.required).not.toContain('attribute_196');
+  expect(AdminBackupSmart.properties.attribute_196.anyOf).toEqual([
+    { $ref: '#/components/schemas/AdminBackupSmart196' }, { type: 'null' }
+  ]);
+  expect(Object.keys(AdminBackupSmart196.properties).sort()).toEqual(['status', 'threshold', 'value', 'worst']);
+  expect(fingerprintOpenApi(restoreCm1eContract(current)))
+    .toBe('f98d535afc4f8c9e1e808c2bd6db3f9b363e18f85b6787171ff9d437752459e1');
+});
+
+function restoreDr2e3LiveContract(current) {
+  const schemas = restoreCm1eContract(current).components.schemas;
   delete schemas.AdminCapacitySnapshot.properties.physical_links;
   for (const suffix of ['Day', 'Latest', 'Link', 'Point', 'Snapshot', 'Week']) {
     delete schemas[`AdminPhysicalCapacity${suffix}`];

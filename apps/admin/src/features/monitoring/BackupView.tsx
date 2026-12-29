@@ -75,12 +75,16 @@ function BackupStorage({ storage, historical }: { storage: AdminBackupStorage | 
   const status = storageStatus(storage?.status, historical);
   const identity = storage?.usb_identity === 'ok' ? 'Проверен' : storage?.usb_identity === 'wrong_identity' ? 'Неверный диск' : 'Недоступен';
   const smart = storage?.smart;
+  const attribute196 = smart?.attribute_196;
+  const attribute196Status = {
+    ok: 'В норме', failing_now: 'Достигнут порог', failed_in_past: 'Порог достигался ранее', unknown: 'Неизвестно'
+  } as const;
   const luksFree = percentage(storage?.luks_free_pct);
   const luksTime = backupTime(storage?.luks_sample_utc);
   const counters = [
     ['Переназначенные секторы', smart?.reallocated],
     ['Зарегистрированные неисправимые ошибки', smart?.reported_uncorrectable],
-    ['События переназначения', smart?.reallocation_events],
+    ['SMART 196 (raw)', smart?.reallocation_events],
     ['Нестабильные секторы', smart?.pending],
     ['Неисправимые секторы (офлайн)', smart?.offline_uncorrectable],
     ['Ошибки CRC', smart?.crc_errors]
@@ -102,6 +106,12 @@ function BackupStorage({ storage, historical }: { storage: AdminBackupStorage | 
       <dl className={styles.backupMetrics}>{counters.map(([label, value]) => <div key={label}>
         <dt>{label}</dt><dd>{numberText(value) === '—' ? noData : numberText(value)}</dd>
       </div>)}</dl>
+      {attribute196 ? <dl className={styles.backupMetrics} aria-label="Нормализованные данные SMART 196">
+        <div><dt>SMART 196 — значение</dt><dd>{attribute196.value ?? noData}</dd></div>
+        <div><dt>SMART 196 — худшее значение</dt><dd>{attribute196.worst ?? noData}</dd></div>
+        <div><dt>SMART 196 — порог</dt><dd>{attribute196.threshold ?? noData}</dd></div>
+        <div><dt>SMART 196 — статус</dt><dd>{attribute196Status[attribute196.status] ?? attribute196Status.unknown}</dd></div>
+      </dl> : null}
     </details> : null}
   </section>;
 }
