@@ -23,6 +23,7 @@ import {
   revokeReferral,
   updateBillingPendingRetirements,
   updateDisplayName,
+  updateClaudePreference,
   updateConfigurationLabel,
   updateConfigurationRouting
 } from '../../lib/accessApi';
@@ -56,6 +57,7 @@ vi.mock('../../lib/accessApi', async (importOriginal) => {
     redeemInvite: vi.fn(),
     requestLogin: vi.fn(),
     updateDisplayName: vi.fn(),
+    updateClaudePreference: vi.fn(),
     updateBillingPendingRetirements: vi.fn(),
     updateConfigurationLabel: vi.fn(),
     updateConfigurationRouting: vi.fn()
@@ -1930,6 +1932,29 @@ test('loads, saves, changes, and clears the optional display name, including an 
 
   fireEvent.click(screen.getByRole('button', { name: 'Save' }));
   await waitFor(() => expect(updateDisplayName).toHaveBeenLastCalledWith(null));
+});
+
+test('Claude preference toggles both ways and loads the persisted account value on a fresh visit', async () => {
+  let enabled = false;
+  vi.mocked(loadAccount).mockImplementation(async () => ({ ...account, prefer_claude: enabled }));
+  vi.mocked(updateClaudePreference).mockImplementation(async (next) => {
+    enabled = next;
+    return { ...account, prefer_claude: enabled };
+  });
+  const first = renderApp('/account');
+  const label = 'Prefer Claude-compatible tunnels';
+  const toggle = await screen.findByRole('checkbox', { name: label });
+  expect(toggle).not.toBeChecked();
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toBeChecked());
+  first.unmount();
+  renderApp('/account');
+  const persisted = await screen.findByRole('checkbox', { name: label });
+  expect(persisted).toBeChecked();
+  fireEvent.click(persisted);
+  await waitFor(() => expect(persisted).not.toBeChecked());
+  expect(updateClaudePreference).toHaveBeenNthCalledWith(1, true);
+  expect(updateClaudePreference).toHaveBeenNthCalledWith(2, false);
 });
 
 test('adds, edits, and clears only the selected configuration label by slot ID', async () => {

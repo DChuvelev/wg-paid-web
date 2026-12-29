@@ -10,6 +10,13 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
   const t = localizedText(locale);
   const unavailable = t('Нет данных', 'Unavailable');
   const stale = snapshot.selector_catalog_stale === true;
+  const claudeStates = {
+    compatible: t('Совместим', 'Compatible'),
+    blocked_403: t('Подтверждён HTTP 403', 'Confirmed HTTP 403'),
+    temporary_error: t('Временная ошибка', 'Temporary error'),
+    unknown: t('Неизвестно', 'Unknown'),
+    stale: t('Устарело', 'Stale')
+  };
   return <section lang={locale} aria-labelledby={titleId}>
     <h3 id={titleId}>{t('Каталог селекторов', 'Selector catalog')}</h3>
     {stale ? <p role="status" className={styles.staleWarning}>{t('Данные каталога селекторов устарели.', 'Selector catalog is stale.')}</p> : null}
@@ -24,8 +31,9 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
           <col className={styles.catalogEndpoint} />
           <col className={styles.catalogIp} />
           <col className={styles.catalogFreshness} />
+          <col />
         </colgroup>
-        <thead><tr><th>{t('Селектор', 'Selector')}</th><th>{t('Местоположение', 'Location')}</th><th>{t('IP узла', 'Endpoint IP')}</th><th>{t('Публичный IP', 'Public IP')}</th><th>{t('Свежесть', 'Freshness')}</th></tr></thead>
+        <thead><tr><th>{t('Селектор', 'Selector')}</th><th>{t('Местоположение', 'Location')}</th><th>{t('IP узла', 'Endpoint IP')}</th><th>{t('Публичный IP', 'Public IP')}</th><th>{t('Свежесть', 'Freshness')}</th><th>Claude</th></tr></thead>
         <tbody>{selectors.map((id, index) => {
           const row = snapshot.selectors?.find(selector => selector.selector === index + 1);
           const freshness = !row?.public_ip || !row.ip_state || row.ip_state === 'unavailable' ? unavailable
@@ -38,6 +46,9 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
             <td>{row?.public_ip || unavailable}</td>
             <td>{freshness}{row?.ip_observed_at ? <time dateTime={row.ip_observed_at}> · {formatTimestamp(row.ip_observed_at, locale)}</time> : null}
               {age ? <span className={styles.catalogAge}> · {age}</span> : null}</td>
+            <td>{claudeStates[row?.claude_state ?? 'unknown']}
+              {row?.claude_observed_at ? <time dateTime={row.claude_observed_at}> · {formatTimestamp(row.claude_observed_at, locale)}</time> : null}
+            </td>
           </tr>;
         })}</tbody>
       </table>

@@ -294,6 +294,21 @@ test('catalog keeps five ordered selectors without runtime rows, including missi
   expect(screen.queryByRole('table', { name: '' })).toBeNull();
 });
 
+test('shows Claude compatibility state for each private selector', async () => {
+  vi.mocked(loadRuntimeConnections).mockResolvedValue(snapshot({ rows: [], selectors: [
+    { selector: 1, slot: 's1', interface: 'eth1', claude_state: 'compatible' },
+    { selector: 2, slot: 's2', interface: 'eth2', claude_state: 'blocked_403' },
+    { selector: 3, slot: 's3', interface: 'eth3', claude_state: 'temporary_error' },
+    { selector: 4, slot: 's4', interface: 'eth4', claude_state: 'stale' }
+  ] }));
+  renderPanel();
+  fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
+  const catalog = await screen.findByRole('table', { name: 'Каталог селекторов' });
+  const texts = within(catalog).getAllByRole('row').slice(1).map(row =>
+    within(row).getAllByRole('cell').at(-1)?.textContent);
+  expect(texts).toEqual(['Совместим', 'Подтверждён HTTP 403', 'Временная ошибка', 'Устарело', 'Неизвестно']);
+});
+
 test('old runtime response keeps five unavailable catalog slots', async () => {
   renderPanel();
   expect(screen.queryByRole('table', { name: 'Каталог селекторов' })).toBeNull();
@@ -334,7 +349,7 @@ test('keeps the catalog in Selectors and displays only the observation age suppl
   fireEvent.click(screen.getByRole('button', { name: 'Selectors' }));
   expect(await screen.findByText(/59 секунд/)).toBeVisible();
   const catalog = screen.getByRole('table', { name: 'Каталог селекторов' });
-  expect(catalog.querySelectorAll('col')).toHaveLength(5);
+  expect(catalog.querySelectorAll('col')).toHaveLength(6);
   vi.mocked(loadRuntimeConnections).mockResolvedValue(runtime(60));
   await act(async () => { await view.client.invalidateQueries({ queryKey: runtimeConnectionsKey }); });
   expect(await screen.findByText(/1 минута/)).toBeVisible();

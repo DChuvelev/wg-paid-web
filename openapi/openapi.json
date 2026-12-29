@@ -103,14 +103,46 @@
       },
       "AccountMeResponse": {
         "properties": {
+          "user_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
           "account_surface": {
+            "type": "string",
             "enum": [
               "pilot",
               "commercial",
               "review"
             ],
-            "title": "Account Surface",
-            "type": "string"
+            "title": "Account Surface"
+          },
+          "prefer_claude": {
+            "type": "boolean",
+            "title": "Prefer Claude",
+            "default": false
+          },
+          "grants": {
+            "items": {
+              "$ref": "#/components/schemas/GrantSummary"
+            },
+            "type": "array",
+            "title": "Grants"
           },
           "billing": {
             "anyOf": [
@@ -122,37 +154,11 @@
               }
             ]
           },
-          "display_name": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Display Name"
-          },
-          "email": {
-            "title": "Email",
-            "type": "string"
-          },
-          "grants": {
-            "items": {
-              "$ref": "#/components/schemas/GrantSummary"
-            },
-            "title": "Grants",
-            "type": "array"
-          },
           "referrals": {
             "$ref": "#/components/schemas/ReferralCapabilitySummary"
-          },
-          "user_id": {
-            "format": "uuid",
-            "title": "User Id",
-            "type": "string"
           }
         },
+        "type": "object",
         "required": [
           "user_id",
           "email",
@@ -162,29 +168,30 @@
           "billing",
           "referrals"
         ],
-        "title": "AccountMeResponse",
-        "type": "object"
+        "title": "AccountMeResponse"
       },
       "AccountMetadataUpdateRequest": {
         "properties": {
           "display_name": {
             "anyOf": [
               {
-                "maxLength": 160,
-                "type": "string"
+                "type": "string",
+                "maxLength": 160
               },
               {
                 "type": "null"
               }
             ],
             "title": "Display Name"
+          },
+          "prefer_claude": {
+            "type": "boolean",
+            "title": "Prefer Claude",
+            "default": false
           }
         },
-        "required": [
-          "display_name"
-        ],
-        "title": "AccountMetadataUpdateRequest",
-        "type": "object"
+        "type": "object",
+        "title": "AccountMetadataUpdateRequest"
       },
       "AccountsResponse": {
         "properties": {
@@ -381,7 +388,164 @@
         "title": "AdminBackupGroups",
         "type": "object"
       },
-      "AdminBackupSmart": {"additionalProperties":false,"properties":{"crc_errors":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Crc Errors"},"offline_uncorrectable":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Offline Uncorrectable"},"passed":{"title":"Passed","type":"boolean"},"pending":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Pending"},"reallocated":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Reallocated"},"reallocation_events":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Reallocation Events"},"reported_uncorrectable":{"anyOf":[{"type":"integer"},{"type":"null"}],"title":"Reported Uncorrectable"},"attribute_196":{"anyOf":[{"$ref":"#/components/schemas/AdminBackupSmart196"},{"type":"null"}]}},"required":["passed","reallocated","reported_uncorrectable","reallocation_events","pending","offline_uncorrectable","crc_errors"],"title":"AdminBackupSmart","type":"object"},"AdminBackupSmart196":{"properties":{"value":{"anyOf":[{"type":"integer","maximum":255.0,"minimum":0.0},{"type":"null"}],"title":"Value"},"worst":{"anyOf":[{"type":"integer","maximum":255.0,"minimum":0.0},{"type":"null"}],"title":"Worst"},"threshold":{"anyOf":[{"type":"integer","maximum":255.0,"minimum":0.0},{"type":"null"}],"title":"Threshold"},"status":{"type":"string","enum":["ok","failing_now","failed_in_past","unknown"],"title":"Status"}},"additionalProperties":false,"type":"object","required":["value","worst","threshold","status"],"title":"AdminBackupSmart196"},
+      "AdminBackupSmart": {
+        "additionalProperties": false,
+        "properties": {
+          "crc_errors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crc Errors"
+          },
+          "offline_uncorrectable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offline Uncorrectable"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "pending": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pending"
+          },
+          "reallocated": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reallocated"
+          },
+          "reallocation_events": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reallocation Events"
+          },
+          "reported_uncorrectable": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reported Uncorrectable"
+          },
+          "attribute_196": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminBackupSmart196"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "passed",
+          "reallocated",
+          "reported_uncorrectable",
+          "reallocation_events",
+          "pending",
+          "offline_uncorrectable",
+          "crc_errors"
+        ],
+        "title": "AdminBackupSmart",
+        "type": "object"
+      },
+      "AdminBackupSmart196": {
+        "properties": {
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 255.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "worst": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 255.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worst"
+          },
+          "threshold": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 255.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Threshold"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "failing_now",
+              "failed_in_past",
+              "unknown"
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "value",
+          "worst",
+          "threshold",
+          "status"
+        ],
+        "title": "AdminBackupSmart196"
+      },
       "AdminBackupSnapshot": {
         "additionalProperties": false,
         "properties": {
@@ -1258,6 +1422,20 @@
       },
       "AdminExitSelectorRow": {
         "properties": {
+          "selector": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Selector"
+          },
+          "slot": {
+            "type": "string",
+            "title": "Slot"
+          },
+          "interface": {
+            "type": "string",
+            "title": "Interface"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -1291,9 +1469,28 @@
             ],
             "title": "Endpoint Port"
           },
-          "interface": {
-            "title": "Interface",
-            "type": "string"
+          "public_ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Ip"
+          },
+          "ip_observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Observed At"
           },
           "ip_age_seconds": {
             "anyOf": [
@@ -1306,57 +1503,48 @@
             ],
             "title": "Ip Age Seconds"
           },
-          "ip_observed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ip Observed At"
-          },
           "ip_state": {
-            "default": "unavailable",
+            "type": "string",
             "enum": [
               "observed",
               "stale",
               "unavailable"
             ],
             "title": "Ip State",
-            "type": "string"
+            "default": "unavailable"
           },
-          "public_ip": {
+          "claude_state": {
+            "type": "string",
+            "enum": [
+              "compatible",
+              "blocked_403",
+              "temporary_error",
+              "unknown",
+              "stale"
+            ],
+            "title": "Claude State",
+            "default": "unknown"
+          },
+          "claude_observed_at": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "format": "date-time"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Public Ip"
-          },
-          "selector": {
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "Selector",
-            "type": "integer"
-          },
-          "slot": {
-            "title": "Slot",
-            "type": "string"
+            "title": "Claude Observed At"
           }
         },
+        "type": "object",
         "required": [
           "selector",
           "slot",
           "interface"
         ],
-        "title": "AdminExitSelectorRow",
-        "type": "object"
+        "title": "AdminExitSelectorRow"
       },
       "AdminInvitationSourceOption": {
         "properties": {
@@ -7799,17 +7987,23 @@
       },
       "RuntimeExitCatalogEntryRequest": {
         "properties": {
+          "selector": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Selector"
+          },
           "display_name": {
+            "type": "string",
             "maxLength": 96,
             "minLength": 1,
-            "title": "Display Name",
-            "type": "string"
+            "title": "Display Name"
           },
           "endpoint": {
             "anyOf": [
               {
-                "maxLength": 21,
-                "type": "string"
+                "type": "string",
+                "maxLength": 21
               },
               {
                 "type": "null"
@@ -7817,23 +8011,11 @@
             ],
             "title": "Endpoint"
           },
-          "ip_observed_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ip Observed At"
-          },
           "public_ip": {
             "anyOf": [
               {
-                "maxLength": 15,
-                "type": "string"
+                "type": "string",
+                "maxLength": 15
               },
               {
                 "type": "null"
@@ -7841,19 +8023,48 @@
             ],
             "title": "Public Ip"
           },
-          "selector": {
-            "maximum": 5.0,
-            "minimum": 1.0,
-            "title": "Selector",
-            "type": "integer"
+          "ip_observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip Observed At"
+          },
+          "claude_state": {
+            "type": "string",
+            "enum": [
+              "compatible",
+              "blocked_403",
+              "temporary_error",
+              "unknown"
+            ],
+            "title": "Claude State",
+            "default": "unknown"
+          },
+          "claude_observed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Claude Observed At"
           }
         },
+        "type": "object",
         "required": [
           "selector",
           "display_name"
         ],
-        "title": "RuntimeExitCatalogEntryRequest",
-        "type": "object"
+        "title": "RuntimeExitCatalogEntryRequest"
       },
       "RuntimeExitCatalogRequest": {
         "properties": {
@@ -16193,6 +16404,68 @@
         "tags": [
           "domain-v2-auth"
         ]
+      }
+    },
+    "/agent/claude-preference": {
+      "get": {
+        "tags": [
+          "agent"
+        ],
+        "summary": "Get Claude Preference",
+        "operationId": "get_claude_preference_agent_claude_preference_get",
+        "parameters": [
+          {
+            "name": "node_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Node Id"
+            }
+          },
+          {
+            "name": "x-agent-token",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Agent-Token"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AgentRoutingVariantResponse"
+                  },
+                  "title": "Response Get Claude Preference Agent Claude Preference Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

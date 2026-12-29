@@ -30,6 +30,7 @@ import {
   resendInviteRouteV2AuthInvitesResendPost,
   resendExpiredMagicLinkRouteV2AuthMagicLinkResendPost,
   type AccountMeResponse,
+  type AccountMetadataUpdateRequest,
   type BillingPaymentSummary,
   type BillingPaymentCreateRequest,
   type BillingRetirementSelectionResponse,
@@ -343,9 +344,17 @@ export async function createProfileConfigDownload(profileId: string): Promise<st
 }
 
 export async function updateDisplayName(displayName: string | null): Promise<AccountMeResponse> {
+  return updateAccountSettings({ display_name: displayName });
+}
+
+export async function updateClaudePreference(enabled: boolean): Promise<AccountMeResponse> {
+  return updateAccountSettings({ prefer_claude: enabled });
+}
+
+async function updateAccountSettings(body: AccountMetadataUpdateRequest): Promise<AccountMeResponse> {
   const result = await accountMeUpdateV2AccountMePatch({
     ...mutationOptions(),
-    body: { display_name: displayName }
+    body
   });
   if (result.data) return result.data;
   throw new AccessApiError(result.response?.status);

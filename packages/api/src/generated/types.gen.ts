@@ -70,27 +70,31 @@ export type AccountDetailResponse = {
  */
 export type AccountMeResponse = {
     /**
-     * Account Surface
+     * User Id
      */
-    account_surface: 'pilot' | 'commercial' | 'review';
-    billing: BillingAccountSummary | null;
-    /**
-     * Display Name
-     */
-    display_name: string | null;
+    user_id: string;
     /**
      * Email
      */
     email: string;
     /**
+     * Display Name
+     */
+    display_name: string | null;
+    /**
+     * Account Surface
+     */
+    account_surface: 'pilot' | 'commercial' | 'review';
+    /**
+     * Prefer Claude
+     */
+    prefer_claude?: boolean;
+    /**
      * Grants
      */
     grants: Array<GrantSummary>;
+    billing: BillingAccountSummary | null;
     referrals: ReferralCapabilitySummary;
-    /**
-     * User Id
-     */
-    user_id: string;
 };
 
 /**
@@ -100,7 +104,11 @@ export type AccountMetadataUpdateRequest = {
     /**
      * Display Name
      */
-    display_name: string | null;
+    display_name?: string | null;
+    /**
+     * Prefer Claude
+     */
+    prefer_claude?: boolean;
 };
 
 /**
@@ -653,6 +661,18 @@ export type AdminConfigurationCreateResponse = {
  */
 export type AdminExitSelectorRow = {
     /**
+     * Selector
+     */
+    selector: number;
+    /**
+     * Slot
+     */
+    slot: string;
+    /**
+     * Interface
+     */
+    interface: string;
+    /**
      * Display Name
      */
     display_name?: string | null;
@@ -665,33 +685,29 @@ export type AdminExitSelectorRow = {
      */
     endpoint_port?: number | null;
     /**
-     * Interface
+     * Public Ip
      */
-    interface: string;
-    /**
-     * Ip Age Seconds
-     */
-    ip_age_seconds?: number | null;
+    public_ip?: string | null;
     /**
      * Ip Observed At
      */
     ip_observed_at?: string | null;
     /**
+     * Ip Age Seconds
+     */
+    ip_age_seconds?: number | null;
+    /**
      * Ip State
      */
     ip_state?: 'observed' | 'stale' | 'unavailable';
     /**
-     * Public Ip
+     * Claude State
      */
-    public_ip?: string | null;
+    claude_state?: 'compatible' | 'blocked_403' | 'temporary_error' | 'unknown' | 'stale';
     /**
-     * Selector
+     * Claude Observed At
      */
-    selector: number;
-    /**
-     * Slot
-     */
-    slot: string;
+    claude_observed_at?: string | null;
 };
 
 /**
@@ -4300,6 +4316,10 @@ export type RoutingExitSummary = {
  */
 export type RuntimeExitCatalogEntryRequest = {
     /**
+     * Selector
+     */
+    selector: number;
+    /**
      * Display Name
      */
     display_name: string;
@@ -4308,17 +4328,21 @@ export type RuntimeExitCatalogEntryRequest = {
      */
     endpoint?: string | null;
     /**
-     * Ip Observed At
-     */
-    ip_observed_at?: string | null;
-    /**
      * Public Ip
      */
     public_ip?: string | null;
     /**
-     * Selector
+     * Ip Observed At
      */
-    selector: number;
+    ip_observed_at?: string | null;
+    /**
+     * Claude State
+     */
+    claude_state?: 'compatible' | 'blocked_403' | 'temporary_error' | 'unknown';
+    /**
+     * Claude Observed At
+     */
+    claude_observed_at?: string | null;
 };
 
 /**
@@ -8003,3 +8027,41 @@ export type YookassaWebhookV2BillingYookassaWebhookPostResponses = {
      */
     200: unknown;
 };
+
+export type GetClaudePreferenceAgentClaudePreferenceGetData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Agent-Token
+         */
+        'x-agent-token'?: string | null;
+    };
+    path?: never;
+    query: {
+        /**
+         * Node Id
+         */
+        node_id: string;
+    };
+    url: '/agent/claude-preference';
+};
+
+export type GetClaudePreferenceAgentClaudePreferenceGetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GetClaudePreferenceAgentClaudePreferenceGetError = GetClaudePreferenceAgentClaudePreferenceGetErrors[keyof GetClaudePreferenceAgentClaudePreferenceGetErrors];
+
+export type GetClaudePreferenceAgentClaudePreferenceGetResponses = {
+    /**
+     * Response Get Claude Preference Agent Claude Preference Get
+     *
+     * Successful Response
+     */
+    200: Array<AgentRoutingVariantResponse>;
+};
+
+export type GetClaudePreferenceAgentClaudePreferenceGetResponse = GetClaudePreferenceAgentClaudePreferenceGetResponses[keyof GetClaudePreferenceAgentClaudePreferenceGetResponses];

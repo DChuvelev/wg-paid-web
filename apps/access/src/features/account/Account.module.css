@@ -388,3 +388,14 @@
     padding: 0.5rem;
   }
 }
+
+.preferenceToggle {
+  display: flex;
+  gap: .6rem;
+  align-items: flex-start;
+}
+
+.preferenceToggle input {
+  flex: none;
+  margin-top: .25em;
+}

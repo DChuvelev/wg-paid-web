@@ -113,3 +113,13 @@ VM121 models. A separate live comparison is required for release.
 - DR2E3 R02 live-equivalent canonical SHA-256 `3e450577575d2ebe27af44d27a6cf81e4fa47ac705adb35f4dad79568230af48`
 
 The SMART 196 extension adds optional `AdminBackupSmart.attribute_196` to carry normalized SMART value, worst, threshold and status. The legacy `reallocation_events` wire value remains raw SMART 196.
+
+## Claude Preference R01
+
+The app schema adds the default-OFF account setting, bounded agent projection
+and optional compatibility fields for the existing private selector catalog.
+The Billing and Broadcasts projections retain their existing source pins.
+
+- OpenAPI 3.1.0, 94 paths, 105 operations, 151 schemas
+- Raw SHA-256 `1635a372bb4c31017a0bb6cd358a868f60fd3004265203f1d37280bcd3d3e406`
+- Canonical SHA-256 `c4364949f93f490609571394b93c316ff92ef5272d437d2943c2dfdc02f6a4ae`

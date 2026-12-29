@@ -36,7 +36,10 @@ export function DisplayNameForm({ account, onError }: DisplayNameFormProps) {
       setFeedbackKey('displayNameSaveFailed');
     },
     onSuccess: (updated) => {
-      queryClient.setQueryData(accountKey, updated);
+      queryClient.setQueryData<AccountMeResponse>(accountKey, (current) =>
+        current?.user_id === updated.user_id
+          ? { ...updated, prefer_claude: current.prefer_claude ?? updated.prefer_claude }
+          : current);
       reset({ displayName: updated.display_name ?? '' });
       setFeedbackKey(updated.display_name ? 'displayNameSaved' : 'displayNameCleared');
     }

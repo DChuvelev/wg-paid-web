@@ -5,6 +5,7 @@ import { ReferralsSection } from '../referrals/ReferralsSection';
 import styles from './Account.module.css';
 import { ConfigurationsSection } from './ConfigurationsSection';
 import { DisplayNameForm } from './DisplayNameForm';
+import { ClaudePreference } from './ClaudePreference';
 import { SupportSection } from './SupportSection';
 import { AccountHelp, HelpEntry } from '../help/AccountHelp';
 import { useHelpAnchor } from '../help/helpContext';
@@ -40,6 +41,7 @@ function PilotContent(props: AccountSurfaceProps) {
       </div>
       {props.logoutError ? <p className={styles.error} role="alert">{t('logoutFailed')}</p> : null}
       <DisplayNameForm account={account} onError={props.onError} />
+      <ClaudePreference account={account} onError={props.onError} />
       <ConfigurationsSection account={account} configurations={props.configurations} onChanged={props.onChanged} onError={props.onError} />
       <ReferralsSection capability={account.referrals} ownerId={account.user_id} historyAvailable={props.historyAvailable} commercial={false} onUnauthorized={props.onError} />
       <SupportSection onError={props.onError} />

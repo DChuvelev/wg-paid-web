@@ -69,9 +69,9 @@ describe('OpenAPI canonical fingerprint guard', () => {
     const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
     const document = JSON.parse(source);
     expect(createHash('sha256').update(source, 'utf8').digest('hex'))
-      .toBe('20e2f7d38078d9622f618736d97206d5c77c49ad6438714600ab65a7c89604ff');
-    expect(Object.keys(document.paths)).toHaveLength(93);
-    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 93, operations: 104, schemas: 151 });
+      .toBe('1635a372bb4c31017a0bb6cd358a868f60fd3004265203f1d37280bcd3d3e406');
+    expect(Object.keys(document.paths)).toHaveLength(94);
+    expect(assertPinnedOpenApi(parseJsonForCanonicalization(source))).toMatchObject({ paths: 94, operations: 105, schemas: 151 });
     expect(document.paths['/v2/admin/review-access/reset'].post.operationId)
       .toBe('admin_review_access_reset_v2_admin_review_access_reset_post');
     expect(document.components.schemas.AdminReviewResetResponse.properties.state.enum)
@@ -79,7 +79,7 @@ describe('OpenAPI canonical fingerprint guard', () => {
 
     const schemas = document.components.schemas;
     expect(Object.keys(schemas.AccountMeResponse.properties).sort()).toEqual([
-      'user_id', 'email', 'display_name', 'account_surface', 'grants', 'billing', 'referrals'
+      'user_id', 'email', 'display_name', 'account_surface', 'grants', 'billing', 'referrals', 'prefer_claude'
     ].sort());
     expect(schemas.AccountMeResponse.properties).not.toHaveProperty('admin_note');
     expect(schemas.AccountMeResponse.properties.account_surface.enum).toEqual(['pilot', 'commercial', 'review']);
@@ -360,8 +360,35 @@ test('L9A adds exactly the two campaign quantity properties and the response req
   expect(fingerprintOpenApi(document)).toBe('cff7d42e2a9558e14253fc8036cd744f1329ae7d052e538af8019ee9970d382f');
 });
 
-function restoreCm1eContract(current) {
+function restoreSmart196Contract(current) {
   const schemas = current.components.schemas;
+  delete current.paths['/agent/claude-preference'];
+  delete schemas.AccountMeResponse.properties.prefer_claude;
+  delete schemas.AccountMetadataUpdateRequest.properties.prefer_claude;
+  delete schemas.AccountMetadataUpdateRequest.properties.display_name.default;
+  schemas.AccountMetadataUpdateRequest.required = ['display_name'];
+  for (const name of ['RuntimeExitCatalogEntryRequest', 'AdminExitSelectorRow']) {
+    delete schemas[name].properties.claude_state;
+    delete schemas[name].properties.claude_observed_at;
+  }
+  return current;
+}
+
+test('Claude Preference is optional on the existing Access and Admin contracts', async () => {
+  const source = await readFile(new URL('../openapi/openapi.json', import.meta.url), 'utf8');
+  const current = parseJsonForCanonicalization(source);
+  const { AccountMeResponse, AccountMetadataUpdateRequest, RuntimeExitCatalogEntryRequest, AdminExitSelectorRow } = current.components.schemas;
+  expect(AccountMeResponse.properties.prefer_claude.default).toBe(false);
+  expect(AccountMeResponse.required).not.toContain('prefer_claude');
+  expect(AccountMetadataUpdateRequest.properties.prefer_claude.type).toBe('boolean');
+  expect(RuntimeExitCatalogEntryRequest.properties.claude_state.enum).not.toContain('stale');
+  expect(AdminExitSelectorRow.properties.claude_state.enum).toContain('stale');
+  expect(fingerprintOpenApi(restoreSmart196Contract(current)))
+    .toBe('ca1231144db355d20aab321f587135f38e12cf01d0d9bcff47bc7c8b1386cf89');
+});
+
+function restoreCm1eContract(current) {
+  const schemas = restoreSmart196Contract(current).components.schemas;
   delete schemas.AdminBackupSmart.properties.attribute_196;
   delete schemas.AdminBackupSmart196;
   return current;

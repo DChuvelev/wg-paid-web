@@ -5,6 +5,7 @@ import { BillingSection } from '../billing/BillingSection';
 import { ReferralsSection } from '../referrals/ReferralsSection';
 import { ConfigurationsSection } from './ConfigurationsSection';
 import { DisplayNameForm } from './DisplayNameForm';
+import { ClaudePreference } from './ClaudePreference';
 import { SupportSection } from './SupportSection';
 import styles from './Account.module.css';
 import commercial from './CommercialAccount.module.css';
@@ -30,7 +31,9 @@ function CommercialContent(props: CommercialProps) {
       </div>
       {props.logoutError ? <p className={styles.error} role="alert">{t('logoutFailed')}</p> : null}
       <div className={commercial.sections}>
-        <section><h2>{t('profile')}</h2><DisplayNameForm account={account} onError={props.onError} /></section>
+        <section><h2>{t('profile')}</h2><DisplayNameForm account={account} onError={props.onError} />
+          <ClaudePreference account={account} onError={props.onError} />
+        </section>
         <BillingSection account={account} configurations={props.configurations} onUnauthorized={props.onError} onEarnedAccepted={props.onEarnedAccepted} onChanged={props.onEarnedChanged} />
         <ConfigurationsSection account={account} configurations={props.configurations} onChanged={props.onChanged} onError={props.onError} />
         <ReferralsSection capability={account.referrals} ownerId={account.user_id} historyAvailable={props.historyAvailable} commercial programActive={account.billing?.commercial?.program_active === true} onUnauthorized={props.onError} />

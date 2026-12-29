@@ -68,6 +68,16 @@ test('pins authoritative source and exact deterministic GET-only Billing closure
         required: rest.required.flatMap((field) =>
           field === 'trial_days' ? [field, 'wireguard_profile_limit'] : [field])
       });
+    } else if (name === 'AccountMetadataUpdateRequest') {
+      const metadata = { ...rest };
+      delete metadata.required;
+      expect(schema).toEqual({
+        ...metadata,
+        properties: {
+          display_name: properties.display_name,
+          prefer_claude: { type: 'boolean', title: 'Prefer Claude', default: false }
+        }
+      });
     } else if (properties) {
       expect(schema).toEqual({ ...rest, properties: expect.objectContaining(properties) });
     } else {
