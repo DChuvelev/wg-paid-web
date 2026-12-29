@@ -66,16 +66,17 @@
 .panel > .staleWarning, .panel > .diagnostic { margin: 0 0 .4rem; padding: .35rem .6rem; }
 .tableViewport { scrollbar-gutter: stable; }
 .attributionColumn { width: 12%; }
-.selectorsContent { display: grid; align-content: start; gap: .75rem; scrollbar-gutter: stable; }
+.selectorsContent { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: .75rem; scrollbar-gutter: stable; }
 
-.catalogOverflow { min-width: 0; overflow-x: auto; }
+.catalogOverflow { min-width: 0; max-width: 100%; overflow-x: auto; }
 .catalogTable { width: 100%; min-width: 53rem; table-layout: fixed; border-collapse: collapse; }
 .catalogTable th, .catalogTable td { padding: .45rem .5rem; text-align: left; vertical-align: top; border-bottom: 1px solid #d7dfeb; overflow-wrap: anywhere; }
 .catalogSelector { width: 10%; }
-.catalogLocation { width: 19%; }
-.catalogEndpoint { width: 20%; }
-.catalogIp { width: 19%; }
-.catalogFreshness { width: 32%; }
+.catalogLocation { width: 16%; }
+.catalogEndpoint { width: 17%; }
+.catalogIp { width: 17%; }
+.catalogFreshness { width: 20%; }
+.catalogClaude { width: 20%; }
 .catalogAge { font-variant-numeric: tabular-nums; }
 .catalogOverflow:focus-visible, .tableViewport:focus-visible { outline: 2px solid #2857a4; outline-offset: -2px; }
 

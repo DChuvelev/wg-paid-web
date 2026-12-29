@@ -31,7 +31,7 @@ export function SelectorCatalogTable({ snapshot }: { snapshot: AdminRuntimeConne
           <col className={styles.catalogEndpoint} />
           <col className={styles.catalogIp} />
           <col className={styles.catalogFreshness} />
-          <col />
+          <col className={styles.catalogClaude} />
         </colgroup>
         <thead><tr><th>{t('Селектор', 'Selector')}</th><th>{t('Местоположение', 'Location')}</th><th>{t('IP узла', 'Endpoint IP')}</th><th>{t('Публичный IP', 'Public IP')}</th><th>{t('Свежесть', 'Freshness')}</th><th>Claude</th></tr></thead>
         <tbody>{selectors.map((id, index) => {
