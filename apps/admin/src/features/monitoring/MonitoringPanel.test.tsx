@@ -545,6 +545,61 @@ const physicalSection = () => within(screen.getByRole('region', { name: 'Заг�
 const physicalCard = (role: 'МГТС' | 'Билайн') => within(physicalSection().getByRole('article', { name: role }));
 const enableRefresh = () => waitFor(() => expect(screen.getByRole('button', { name: 'Обновить мониторинг' })).toBeEnabled());
 
+const copyPortsButton = () => physicalSection().getByRole('button', { name: 'Скопировать сводку портов' });
+
+test('copies both visible ports with measured UTC, units, zero and distinct freshness', async () => {
+  const mgts = { ...physical.mgts, latest: { ...physical.mgts.latest!, end_epoch: physicalAsOf } };
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({
+    ...physicalCapacity, status: 'available',
+    snapshot: { ...physicalCapacity.snapshot!, source_status: 'available', physical_links: { ...physical, mgts } }
+  });
+  mount();
+  await physicalSection().findByText(/Снимок \(UTC\)/);
+  fireEvent.click(copyPortsButton());
+  expect(await physicalSection().findByText('Сводка портов скопирована.')).toBeVisible();
+  expect(writeText).toHaveBeenCalledExactlyOnceWith(
+    'МГТС · RX 24 Мбит/с · TX <0,01 Мбит/с · 10.10.2026, 12:00 UTC · актуально на момент снимка\n' +
+    'Билайн · RX 0 Мбит/с · TX 9 Мбит/с · 10.10.2026, 11:59 UTC · устаревшие данные'
+  );
+  expect(loadMonitoringCapacity).toHaveBeenCalledTimes(1);
+});
+
+test('offers the same plain text for manual copying when clipboard access fails', async () => {
+  writeText.mockRejectedValueOnce(new DOMException('Denied', 'NotAllowedError'));
+  mount();
+  await physicalSection().findByText('История физических каналов недоступна.');
+  fireEvent.click(copyPortsButton());
+  expect(await physicalSection().findByRole('alert')).toHaveTextContent('скопируйте вручную');
+  const fallback = physicalSection().getByRole('textbox', { name: 'Сводка портов' });
+  const missing = 'RX нет данных · TX нет данных · время неизвестно · актуальность неизвестна';
+  expect(fallback).toHaveValue(`МГТС · ${missing}\nБилайн · ${missing}`);
+  expect(fallback).toHaveAttribute('readonly');
+  fireEvent.click(copyPortsButton());
+  expect(await physicalSection().findByText('Сводка портов скопирована.')).toBeVisible();
+  expect(fallback).not.toBeInTheDocument();
+});
+
+test('marks incomplete and cached port measurements without inventing a missing minute', async () => {
+  const mgts = { ...physical.mgts, latest: { ...physical.mgts.latest!, end_epoch: physicalAsOf, covered_seconds: 30 } };
+  const beeline = { ...physical.beeline, latest: null };
+  vi.mocked(loadMonitoringCapacity).mockResolvedValue({
+    ...physicalCapacity, status: 'available',
+    snapshot: { ...physicalCapacity.snapshot!, source_status: 'available', physical_links: { ...physical, mgts, beeline } }
+  });
+  mount();
+  await physicalSection().findByText(/Снимок \(UTC\)/);
+  fireEvent.click(copyPortsButton());
+  await physicalSection().findByText('Сводка портов скопирована.');
+  expect(writeText.mock.calls[0]?.[0]).toMatch(/МГТС.*неполные данные\nБилайн.*время неизвестно/);
+  await enableRefresh();
+  vi.mocked(loadMonitoringCapacity).mockRejectedValueOnce(new Error('Unavailable'));
+  fireEvent.click(screen.getByRole('button', { name: 'Обновить мониторинг' }));
+  await physicalSection().findByText(/Показаны данные предыдущего запроса/);
+  fireEvent.click(copyPortsButton());
+  await physicalSection().findByText('Сводка портов скопирована.');
+  expect(writeText.mock.calls[1]?.[0]).toMatch(/МГТС.*устаревшие данные\nБилайн.*время неизвестно/);
+});
+
 test('physical charts use both roles, UTC boundaries, shared directional scale and server aggregates for both periods', async () => {
   vi.mocked(loadMonitoringCapacity).mockResolvedValue(physicalCapacity);
   mount();

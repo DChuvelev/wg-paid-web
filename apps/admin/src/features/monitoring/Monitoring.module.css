@@ -53,6 +53,16 @@
 .backupMetrics dd { margin: 0; overflow-wrap: anywhere; }
 
 .physicalPanel { gap: 0.75rem; }
+.physicalPanel > [role='status']:empty { position: absolute; }
+.portSummaryFallback { display: grid; gap: 0.4rem; min-width: 0; }
+.portSummaryFallback textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #b9c5d6;
+  border-radius: 0.5rem;
+  font: inherit;
+}
 .physicalCards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 0.75rem; }
 .physicalCards h5 { margin: 0; font-size: 1rem; }
 .physicalCards article { gap: 0.35rem; }

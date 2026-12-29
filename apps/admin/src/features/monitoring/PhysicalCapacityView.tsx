@@ -1,10 +1,10 @@
+import { useState } from 'react';
 import type { AdminCapacityResponse, AdminPhysicalCapacityLink } from '@wg-paid/api';
 import { PhysicalCapacityChart } from './PhysicalCapacityChart';
-import { decimal, rateLabel, utcLabel, validEpoch, validNumber, type PhysicalWindow } from './physicalCapacityDomain';
+import { channelNames, decimal, observedMinute, portSummary, rateLabel, utcLabel, validEpoch, validNumber, type PhysicalWindow } from './physicalCapacityDomain';
 import type { MonitoringWindow } from './monitoringDomain';
 import styles from './Monitoring.module.css';
-
-const roles = { mgts: 'МГТС', beeline: 'Билайн' } as const;
+import adminStyles from '../../app/Admin.module.css';
 
 function coverageLabel(covered: number, duration: number) {
   const percent = covered / duration * 100;
@@ -33,22 +33,20 @@ function WindowMetrics({ data }: { data: PhysicalWindow }) {
 }
 
 function LinkCard({ role, link, asOf, hours }: {
-  role: keyof typeof roles;
+  role: keyof typeof channelNames;
   link: AdminPhysicalCapacityLink | undefined;
   asOf: number;
   hours: MonitoringWindow;
 }) {
-  const latest = link?.latest;
-  const observed = latest && validEpoch(latest.end_epoch) && latest.end_epoch <= asOf &&
-    validNumber(latest.covered_seconds, 60) && latest.covered_seconds > 0;
+  const latest = observedMinute(link, asOf);
   const period = hours === 24 ? link?.day : link?.week;
   const validWindow = period?.bin_seconds === (hours === 24 ? 900 : 10800) &&
     Array.isArray(period.points) && period.points.length === (hours === 24 ? 96 : 56);
 
   return <article className={styles.card} aria-labelledby={`physical-${role}`}>
-    <h5 id={`physical-${role}`}>{roles[role]}</h5>
+    <h5 id={`physical-${role}`}>{channelNames[role]}</h5>
     <p className={styles.physicalMetadata}>Последняя измеренная минута</p>
-    {observed ? <>
+    {latest ? <>
       <p>Конец <time dateTime={new Date(latest.end_epoch * 1000).toISOString()}>{utcLabel(latest.end_epoch)}</time> UTC
         {latest.end_epoch < asOf ? ' · раньше снимка' : ''}</p>
       <p className={styles.physicalMetadata}>Покрытие {decimal(latest.covered_seconds)} / 60 с</p>
@@ -73,11 +71,34 @@ export function PhysicalCapacityView({ data, hours, isLoading, isError }: {
   isLoading: boolean;
   isError: boolean;
 }) {
+  const [copyState, setCopyState] = useState<{ status: 'pending' | 'copied' } | { status: 'failed'; text: string } | null>(null);
   const links = data?.snapshot?.physical_links;
   const asOf = links?.as_of_epoch;
   const source = data?.snapshot?.source_status;
+
+  async function copyPorts() {
+    const text = portSummary(data, isError);
+    setCopyState({ status: 'pending' });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyState({ status: 'copied' });
+    } catch {
+      setCopyState({ status: 'failed', text });
+    }
+  }
+
   return <section className={`${styles.panel} ${styles.physicalPanel}`} aria-labelledby="physical-capacity-title">
     <h4 id="physical-capacity-title">Загрузка физических каналов</h4>
+    <div className={styles.toolbar}>
+      <button type="button" className={adminStyles.secondaryButton} disabled={isLoading || copyState?.status === 'pending'}
+        onClick={() => { void copyPorts(); }}>Скопировать сводку портов</button>
+    </div>
+    <div role="status">{copyState?.status === 'copied' ? 'Сводка портов скопирована.' : null}</div>
+    {copyState?.status === 'failed' ? <label className={styles.portSummaryFallback}>
+      <span role="alert">Не удалось скопировать сводку портов. Выделите текст и скопируйте вручную.</span>
+      <textarea aria-label="Сводка портов" readOnly rows={4} value={copyState.text}
+        onFocus={(event) => event.currentTarget.select()} />
+    </label> : null}
     {isError && data ? <p className={styles.note}>Обновление не удалось. Показаны данные предыдущего запроса.</p> : null}
     {links && validEpoch(asOf) ? <>
       <p className={styles.physicalMetadata}>Снимок (UTC) · <time dateTime={new Date(asOf * 1000).toISOString()}>{utcLabel(asOf)}</time> · История измерений</p>
